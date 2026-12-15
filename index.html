@@ -1,29 +1,77 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="KRAFBORNEO sells Sarawak crafts: Pua Kumbu, beadwork, wood carvings and pottery."
+    />
     <title>Shop | KRAFBORNEO</title>
-    <link rel="stylesheet" href="style.css">
-</head>
-<body data-page="shop">
-    <header><a class="brand" href="index.html">KRAFBORNEO</a>
-        <nav><a href="index.html">Shop</a><a href="cart.html">Cart (<span id="count">0</span>)</a><a href="login.php">Login</a><a href="admin.html">Admin</a></nav></header>
-        <div class="stripe"></div>
-<main>
-    <h1>Crafts made in Sarawak</h1>
-        <div class="filters" id="filters">
-        <input id="q" type="search" placeholder="Search products" aria-label="Search products">
-            <select id="category" aria-label="Category"><option value="">All categories</option><option>Pua Kumbu</option><option>Beadwork</option><option>Wood Carvings</option><option>Pottery</option></select>
-            <select id="price" aria-label="Price"><option value="">Any price</option><option value="0-49.99">Under RM50</option><option value="50-150">RM50 to RM150</option><option value="150.01-99999.99">Above RM150</option></select>
-            <select id="sort" aria-label="Sort"><option value="asc">Price: low to high</option><option value="desc">Price: high to low</option></select>
-        </div>
-    <p id="status" role="status"></p>
-        <div class="grid" id="products"></div>
-        <div class="pager"><button id="prev">Previous</button><span id="pageinfo"></span><button id="next">Next</button></div>
-</main>
+    <link rel="stylesheet" href="style.css" />
+  </head>
 
-<script src="app.js"></script>
-</body>
+  <body data-page="shop">
+    <a class="skip-link" href="#products">Skip to products</a>
+
+    <header>
+      <a class="brand" href="index.html">KRAFBORNEO</a>
+      <nav aria-label="Main">
+        <a href="index.html" aria-current="page">Shop</a>
+        <a href="cart.html">Cart (<span id="count">0</span>)</a>
+        <a href="login.php">Login</a>
+        <a href="register.php">Register</a>
+      </nav>
+    </header>
+    <div class="stripe"></div>
+
+    <main>
+      <h1>Crafts made in Sarawak</h1>
+
+      <div class="filters" id="filters" role="search">
+        <label class="sr-only" for="q">Search products</label>
+        <input id="q" type="search" placeholder="Search products" maxlength="100" />
+
+        <label class="sr-only" for="category">Category</label>
+        <select id="category">
+          <option value="">All categories</option>
+          <option value="Pua Kumbu">Pua Kumbu</option>
+          <option value="Beadwork">Beadwork</option>
+          <option value="Wood Carvings">Wood Carvings</option>
+          <option value="Pottery">Pottery</option>
+        </select>
+
+        <label class="sr-only" for="price">Price range</label>
+        <select id="price">
+          <option value="">Any price</option>
+          <option value="0-49.99">Under RM50</option>
+          <option value="50-150">RM50 to RM150</option>
+          <option value="150.01-99999.99">Above RM150</option>
+        </select>
+
+        <label class="sr-only" for="sort">Sort by</label>
+        <select id="sort">
+          <option value="asc">Price: low to high</option>
+          <option value="desc">Price: high to low</option>
+        </select>
+      </div>
+
+      <p id="status" role="status"></p>
+      <noscript>Please turn on JavaScript to browse the products.</noscript>
+
+      <div class="grid" id="products" aria-live="polite"></div>
+
+      <nav class="pager" aria-label="Product pages">
+        <button type="button" id="prev">Previous</button>
+        <span id="pageinfo"></span>
+        <button type="button" id="next">Next</button>
+      </nav>
+    </main>
+
+    <footer>
+      <p>&copy; 2026 KRAFBORNEO. Sarawak Crafts Online store_Project 2 TMN3223.</p>
+    </footer>
+
+    <script src="app.js"></script>
+  </body>
 </html>
