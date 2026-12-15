@@ -279,12 +279,21 @@ const ICON = {
   wa: '<path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/><path d="M9 9c0 3 3 6 6 6l1-1.5-2-1-1 .8c-1-.5-1.8-1.3-2.3-2.3l.8-1-1-2z"/>',
 };
 
+const LOGO = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 84" class="logo" aria-hidden="true" focusable="false">
+<rect x="2" y="2" width="80" height="80" rx="18" fill="#7a1f2b"/>
+<path d="M10 10h9l-9 9zM74 10h-9l9 9zM10 74h9l-9-9zM74 74h-9l9-9z" fill="#e3a21a"/>
+<g transform="translate(42 42)"><path d="M0-30L30 0 0 30-30 0Z" fill="#e3a21a"/><path d="M0-22L22 0 0 22-22 0Z" fill="#1c1b29"/><path d="M0-13L13 0 0 13-13 0Z" fill="#7a1f2b"/><circle r="4.5" fill="#e3a21a"/></g>
+<text x="98" y="44" textLength="236" lengthAdjust="spacingAndGlyphs" font-family="Georgia,'Times New Roman',serif" font-size="33" font-weight="700" fill="#7a1f2b">KRAF BORNEO</text>
+<rect x="98" y="52" width="236" height="3" fill="#e3a21a"/>
+<text x="98" y="72" textLength="236" lengthAdjust="spacing" font-family="system-ui,Arial,sans-serif" font-size="11.5" font-weight="600" fill="#1c1b29">SARAWAK CRAFTS ONLINE STORE</text>
+</svg>`;
+
 function renderChrome() {
   const here = location.pathname.split("/").pop() || "index.html";
   const hd = $("site-header");
   if (hd)
     hd.innerHTML = `<a class="skip-link" href="#main">Skip to content</a>
-<header><a class="brand" href="index.html"><img src="logo.svg" alt="KRAFBORNEO - Sarawak Crafts Online Store" width="300" height="74"></a>
+<header><a class="brand" href="index.html" aria-label="KRAFBORNEO - Sarawak Crafts Online Store, home">${LOGO}</a>
 <nav aria-label="Main"><a href="index.html"${here === "index.html" ? ' aria-current="page"' : ""}>Shop</a>
 <a href="cart.html"${here === "cart.html" ? ' aria-current="page"' : ""}>Cart (<span id="count">0</span>)</a>
 <span id="account"><a href="login.php">Login</a><a href="register.php">Register</a></span></nav></header>
