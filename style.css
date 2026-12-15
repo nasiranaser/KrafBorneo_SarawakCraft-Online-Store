@@ -235,3 +235,37 @@ footer {
   padding: 24px 20px;
   color: #55535e;
 }
+/* ===== Header logo, hero intro ===== */
+.brand img { display: block; max-width: 100%; height: auto; }
+#account { display: flex; flex-wrap: wrap; gap: 20px; align-items: center; }
+.hero { background: #1c1b29; color: #fff; padding: 22px 5%; }
+.hero p { margin: 0; max-width: 72ch; color: #e6e5ec; }
+.hero .tag { color: #e3a21a; font-size: 1.3rem; font-weight: 600; margin-bottom: 6px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* ===== Footer: contact boxes, icons, inquiry form ===== */
+footer { background: #1c1b29; color: #e6e5ec; text-align: left; padding: 32px 5% 0; margin-top: 40px; }
+.foot { display: grid; gap: 28px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); max-width: 1200px; margin: auto; }
+.foot h2 { color: #e3a21a; }
+.foot a { color: #fff; }
+.foot a:hover { color: #e3a21a; }
+.contact-card { display: flex; gap: 12px; align-items: center; padding: 10px 14px; min-height: 44px; margin-bottom: 10px; border: 1px solid #55535e; border-radius: 10px; }
+.contact-card:hover { background: #2b2a3c; border-color: #e3a21a; }
+.icons { display: flex; gap: 10px; margin-top: 14px; }
+.icon { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid #e3a21a; border-radius: 50%; color: #e3a21a !important; }
+.icon:hover { background: #e3a21a; color: #1c1b29 !important; }
+.inq { display: grid; gap: 10px; }
+.inq label { display: grid; gap: 4px; }
+.inq input, .inq textarea { width: 100%; }
+textarea { font: inherit; padding: 8px 14px; border: 1px solid #77757f; border-radius: 8px; background: #fff; color: #1c1b29; }
+.copy { text-align: center; padding: 18px 0; margin: 24px 0 0; border-top: 1px solid #3a3948; color: #c9c7d0; }
+#inq-msg { min-height: 1.5em; }
+
+/* ===== Payment pop-up ===== */
+dialog { border: 0; border-radius: 14px; padding: 22px; width: calc(100% - 24px); max-width: 560px; max-height: 92vh; overflow: auto; }
+dialog::backdrop { background: rgba(28, 27, 41, 0.65); }
+.pay-grid { display: grid; gap: 10px; }
+.pay-grid label { display: grid; gap: 4px; }
+.pay-grid input, .pay-grid select { width: 100%; }
+fieldset { border: 1px solid #c9c7d0; border-radius: 10px; }
+.notice { background: #fdf3d8; padding: 10px; border-radius: 8px; margin: 0; }
