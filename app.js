@@ -109,7 +109,11 @@ function productCard(p) {
     photo = el("div", "", "photo"),
     img = el("img");
   img.alt = p.name;
-  img.onerror = () => photo.replaceChildren("Product photo");
+  img.onerror = () => {
+    photo.className = "photo art";
+    photo.dataset.cat = p.category;
+    photo.replaceChildren(el("span", p.category));
+  };
   img.src = "images/" + (p.image || p.name.toLowerCase().replaceAll(" ", "-") + ".jpg");
   photo.append(img);
   const button = el("button", p.stock > 0 ? "Add to cart" : "Out of stock", "primary");
@@ -293,13 +297,12 @@ function renderChrome() {
   const hd = $("site-header");
   if (hd)
     hd.innerHTML = `<a class="skip-link" href="#main">Skip to content</a>
+<p class="announce">Authentic Sarawak crafts, handmade by local artisans.</p>
 <header><a class="brand" href="index.html" aria-label="KRAFBORNEO - Sarawak Crafts Online Store, home">${LOGO}</a>
-<nav aria-label="Main"><a href="index.html"${here === "index.html" ? ' aria-current="page"' : ""}>Shop</a>
+<nav aria-label="Main"><a href="index.html#shop"${here === "index.html" ? ' aria-current="page"' : ""}>Shop</a>
 <a href="cart.html"${here === "cart.html" ? ' aria-current="page"' : ""}>Cart (<span id="count">0</span>)</a>
 <span id="account"><a href="login.php">Login</a><a href="register.php">Register</a></span></nav></header>
-<div class="stripe"></div>
-<section class="hero"><p class="tag">Heritage woven by hand, from the heart of Borneo.</p>
-<p>KRAFBORNEO is Sarawak's online craft store. We bring Pua Kumbu textiles, beadwork, wood carvings and pottery from local artisans to your door, so every purchase helps keep Borneo's living heritage alive.</p></section>`;
+<div class="stripe"></div>`;
 
   session.then((s) => {
     const a = $("account");
@@ -311,15 +314,21 @@ function renderChrome() {
 
   const ft = $("site-footer");
   if (ft) {
+    const cats = ["Pua Kumbu", "Beadwork", "Wood Carvings", "Pottery"]
+      .map((c) => `<li><a href="index.html?cat=${encodeURIComponent(c)}#shop">${c}</a></li>`)
+      .join("");
     ft.innerHTML = `<footer><div class="foot">
-<section><h2>Contact us</h2>
-<a class="contact-card" href="mailto:hello@krafborneo.example">${svg(ICON.mail)}<span>hello@krafborneo.example</span></a>
-<a class="contact-card" href="tel:+60823000000">${svg(ICON.phone)}<span>+60 82-300 000</span></a>
-<a class="contact-card" href="https://maps.google.com/?q=Kuching,Sarawak" target="_blank" rel="noopener">${svg(ICON.pin)}<span>Kuching, Sarawak, Malaysia<br>Open Mon to Sat, 9am to 6pm</span></a>
+<section><a class="brand" href="index.html" aria-label="KRAFBORNEO home">${LOGO}</a>
+<p>Pua Kumbu, beadwork, wood carvings and pottery from Sarawak's artisans, sent to your door.</p>
 <div class="icons"><a class="icon" href="https://www.facebook.com/" target="_blank" rel="noopener" aria-label="KRAFBORNEO on Facebook">${svg(ICON.fb)}</a>
 <a class="icon" href="https://www.instagram.com/" target="_blank" rel="noopener" aria-label="KRAFBORNEO on Instagram">${svg(ICON.ig)}</a>
 <a class="icon" href="https://wa.me/60823000000" target="_blank" rel="noopener" aria-label="Chat on WhatsApp">${svg(ICON.wa)}</a></div></section>
-<section><h2>Send us an inquiry</h2>
+<section><h2>Shop</h2><ul class="links">${cats}</ul></section>
+<section><h2>Contact us</h2>
+<a class="contact-card" href="mailto:hello@krafborneo.example">${svg(ICON.mail)}<span>hello@krafborneo.example</span></a>
+<a class="contact-card" href="tel:+60823000000">${svg(ICON.phone)}<span>+60 82-300 000</span></a>
+<a class="contact-card" href="https://maps.google.com/?q=Kuching,Sarawak" target="_blank" rel="noopener">${svg(ICON.pin)}<span>Kuching, Sarawak, Malaysia<br>Open Mon to Sat, 9am to 6pm</span></a></section>
+<section id="contact"><h2>Send us an inquiry</h2>
 <form class="inq" id="inq">
 <label>Your name<input name="name" required minlength="2" maxlength="100" autocomplete="name"></label>
 <label>Email<input type="email" name="email" required maxlength="100" autocomplete="email"></label>
@@ -422,32 +431,4 @@ async function openPay() {
 // ===== Start the current page =====
 renderChrome();
 saveCart();
-const view = document.body.dataset.page;
-if (view === "shop") {
-  let timer;
-  $("filters").oninput = () => {
-    clearTimeout(timer);
-    timer = setTimeout(() => {
-      page = 1;
-      loadProducts();
-    }, 250);
-  };
-  $("prev").onclick = () => {
-    page--;
-    loadProducts();
-  };
-  $("next").onclick = () => {
-    page++;
-    loadProducts();
-  };
-  loadProducts();
-}
-if (view === "cart") {
-  showCart();
-  $("checkout").onclick = openPay;
-  if (location.search.includes("pay=1")) openPay();
-}
-if (view === "admin") {
-  $("filters").onchange = loadStats;
-  loadStats();
-}
+const view =
