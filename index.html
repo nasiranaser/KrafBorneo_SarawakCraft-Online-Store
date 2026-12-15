@@ -1,65 +1,102 @@
 <!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta
-      name="description"
-      content="KRAFBORNEO sells Sarawak crafts: Pua Kumbu, beadwork, wood carvings and pottery."
-    />
-    <title>Shop | KRAFBORNEO</title>
-    <link rel="stylesheet" href="style.css" />
-  </head>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="KRAFBORNEO sells Sarawak crafts: Pua Kumbu, beadwork, wood carvings and pottery.">
+<title>Shop | KRAFBORNEO</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="shop">
+<div id="site-header"></div>
 
-  <body data-page="shop">
-
-    <div id="site-header"></div>
-
-    <main id="main">
-      <h1>Crafts made in Sarawak</h1>
-
-      <div class="filters" id="filters" role="search">
-        <label class="sr-only" for="q">Search products</label>
-        <input id="q" type="search" placeholder="Search products" maxlength="100" />
-
-        <label class="sr-only" for="category">Category</label>
-        <select id="category">
-          <option value="">All categories</option>
-          <option value="Pua Kumbu">Pua Kumbu</option>
-          <option value="Beadwork">Beadwork</option>
-          <option value="Wood Carvings">Wood Carvings</option>
-          <option value="Pottery">Pottery</option>
-        </select>
-
-        <label class="sr-only" for="price">Price range</label>
-        <select id="price">
-          <option value="">Any price</option>
-          <option value="0-49.99">Under RM50</option>
-          <option value="50-150">RM50 to RM150</option>
-          <option value="150.01-99999.99">Above RM150</option>
-        </select>
-
-        <label class="sr-only" for="sort">Sort by</label>
-        <select id="sort">
-          <option value="asc">Price: low to high</option>
-          <option value="desc">Price: high to low</option>
-        </select>
+<main id="main">
+  <section class="hero">
+    <div class="hero-text">
+      <h1>Heritage woven by hand, from the heart of Borneo.</h1>
+      <p>KRAFBORNEO is Sarawak's online craft store. Shop Pua Kumbu textiles, beadwork, wood carvings and pottery made by local artisans, and have them delivered to your door.</p>
+      <div class="hero-cta">
+        <a class="button" href="#shop">Shop the collection</a>
+        <a class="button ghost" href="#crafts">Meet the crafts</a>
       </div>
+    </div>
+    <svg class="weave" viewBox="0 0 400 360" role="img" aria-label="Pua Kumbu inspired woven pattern in maroon, gold and black">
+      <defs>
+        <pattern id="pk" width="40" height="40" patternUnits="userSpaceOnUse">
+          <rect width="40" height="40" fill="#7a1f2b"/>
+          <path d="M20 3L37 20 20 37 3 20Z" fill="none" stroke="#e3a21a" stroke-width="3"/>
+          <path d="M20 12L28 20 20 28 12 20Z" fill="#1c1b29"/>
+          <circle cx="20" cy="20" r="2.5" fill="#e3a21a"/>
+          <circle cx="0" cy="0" r="3" fill="#f8f2e9"/><circle cx="40" cy="0" r="3" fill="#f8f2e9"/>
+          <circle cx="0" cy="40" r="3" fill="#f8f2e9"/><circle cx="40" cy="40" r="3" fill="#f8f2e9"/>
+        </pattern>
+      </defs>
+      <rect width="400" height="360" fill="url(#pk)"/>
+      <g transform="translate(200 180)">
+        <path d="M0-125L125 0 0 125-125 0Z" fill="#f8f2e9"/>
+        <path d="M0-105L105 0 0 105-105 0Z" fill="none" stroke="#7a1f2b" stroke-width="4"/>
+        <path d="M0-72L72 0 0 72-72 0Z" fill="#1c1b29"/>
+        <path d="M0-42L42 0 0 42-42 0Z" fill="#e3a21a"/>
+        <circle r="13" fill="#7a1f2b"/>
+      </g>
+    </svg>
+  </section>
 
-      <p id="status" role="status"></p>
-      <noscript>Please turn on JavaScript to browse the products.</noscript>
+  <section aria-labelledby="craft-h">
+    <h2 class="section-title" id="craft-h">Shop by craft</h2>
+    <div class="tiles">
+      <button type="button" class="tile art" data-cat="Pua Kumbu"><span>Pua Kumbu</span></button>
+      <button type="button" class="tile art" data-cat="Beadwork"><span>Beadwork</span></button>
+      <button type="button" class="tile art" data-cat="Wood Carvings"><span>Wood Carvings</span></button>
+      <button type="button" class="tile art" data-cat="Pottery"><span>Pottery</span></button>
+    </div>
+  </section>
 
-      <div class="grid" id="products" aria-live="polite"></div>
+  <section id="shop" aria-labelledby="shop-h">
+    <h2 class="section-title" id="shop-h">Our products</h2>
+    <div class="shop-layout">
+      <aside class="filters side" id="filters" role="search" aria-label="Filter products">
+        <label>Search<input id="q" type="search" placeholder="Search products" maxlength="100"></label>
+        <label>Category
+          <select id="category">
+            <option value="">All categories</option>
+            <option value="Pua Kumbu">Pua Kumbu</option>
+            <option value="Beadwork">Beadwork</option>
+            <option value="Wood Carvings">Wood Carvings</option>
+            <option value="Pottery">Pottery</option>
+          </select>
+        </label>
+        <label>Price
+          <select id="price">
+            <option value="">Any price</option>
+            <option value="0-49.99">Under RM50</option>
+            <option value="50-150">RM50 to RM150</option>
+            <option value="150.01-99999.99">Above RM150</option>
+          </select>
+        </label>
+        <label>Sort by
+          <select id="sort">
+            <option value="asc">Price: low to high</option>
+            <option value="desc">Price: high to low</option>
+          </select>
+        </label>
+      </aside>
+      <div>
+        <p id="status" role="status"></p>
+        <noscript>Please turn on JavaScript to browse the products.</noscript>
+        <div class="grid" id="products" aria-live="polite"></div>
+        <nav class="pager" aria-label="Product pages">
+          <button type="button" id="prev">Previous</button>
+          <span id="pageinfo"></span>
+          <button type="button" id="next">Next</button>
+        </nav>
+      </div>
+    </div>
+  </section>
 
-      <nav class="pager" aria-label="Product pages">
-        <button type="button" id="prev">Previous</button>
-        <span id="pageinfo"></span>
-        <button type="button" id="next">Next</button>
-      </nav>
-    </main>
-
-    <div id="site-footer"></div>
-
-    <script src="app.js"></script>
-  </body>
-</html>
+  <section class="band" id="crafts" aria-labelledby="crafts-h">
+    <h2 class="section-title" id="crafts-h">Four crafts, one heritage</h2>
+    <div class="crafts">
+      <article><h3>Pua Kumbu</h3><p>Ceremonial Iban textiles woven by hand, with patterns passed down through families.</p></article>
+      <article><h3>Beadwork</h3><p>Colourful beaded necklaces, bracelets and decorations in traditional designs.</p></article>
+      <article><h3>Wood carvings</h3><p>Masks, figures and ornaments carved from wood and inspired by Sarawak heritage.</p></article>
