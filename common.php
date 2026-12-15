@@ -1,5 +1,5 @@
 <?php
-// common.php: shared by register.php, login.php and logout.php.
+// common.php: shared session, CSRF, escaping, and HTML shell helpers.
 declare(strict_types=1);
 
 if (session_status() === PHP_SESSION_NONE) {
@@ -40,12 +40,12 @@ function csrf_check(): void
     }
 }
 
-function page_start(string $title): void
+function page_start(string $title, string $pageType = 'php'): void
 {
     echo '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">'
         . '<meta name="viewport" content="width=device-width, initial-scale=1">'
-        . '<title>' . h($title) . ' | KRAFBORNEO</title>'
-        . '<link rel="stylesheet" href="style.css"></head><body data-page="php">'
+        . '<title>' . h($title) . ' | KRAF BORNEO</title>'
+        . '<link rel="stylesheet" href="style.css"></head><body data-page="' . h($pageType) . '">'
         . '<div id="site-header"></div><main id="main">';
 }
 
@@ -57,6 +57,6 @@ function page_end(): void
 function show_errors(array $errors): void
 {
     foreach ($errors as $error) {
-        echo '<p role="alert" style="color:#7a1f2b"><strong>' . h($error) . '</strong></p>';
+        echo '<p role="alert" class="alert-error"><strong>' . h($error) . '</strong></p>';
     }
 }
