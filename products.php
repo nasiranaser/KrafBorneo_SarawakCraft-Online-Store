@@ -11,8 +11,9 @@ $args = [];
 
 $q = mb_substr(trim((string) ($_GET['q'] ?? '')), 0, 100);
 if ($q !== '') {
-    $where[] = 'p.product_name LIKE ?';
-    $args[] = '%' . addcslashes($q, '%_\\') . '%';
+    $where[] = '(p.product_name LIKE ? OR p.description LIKE ?)';
+    $like = '%' . addcslashes($q, '%_\') . '%';
+    array_push($args, $like, $like);
 }
 $category = (string) ($_GET['category'] ?? '');
 if ($category !== '') {
@@ -30,15 +31,21 @@ try {
     $c = $pdo->prepare('SELECT COUNT(*)' . $from);
     $c->execute($args);
     $pages = max(1, (int) ceil(((int) $c->fetchColumn()) / $per));
+    $page = min($page, $pages);
 
     $s = $pdo->prepare(
-        'SELECT p.product_id AS id, p.product_name AS name, c.category_name AS category, p.price, p.stock, p.image'
+        'SELECT p.product_id AS id, p.product_name AS name, p.description, c.category_name AS category, p.price, p.stock, p.image'
         . $from . " ORDER BY p.price $dir, p.product_id LIMIT $per OFFSET " . (($page - 1) * $per)
     );
     $s->execute($args);
     $items = array_map(fn($r) => [
-        'id' => (int) $r['id'], 'name' => $r['name'], 'category' => $r['category'],
-        'price' => (float) $r['price'], 'stock' => (int) $r['stock'], 'image' => $r['image'],
+        'id' => (int) $r['id'],
+        'name' => $r['name'],
+        'description' => $r['description'],
+        'category' => $r['category'],
+        'price' => (float) $r['price'],
+        'stock' => (int) $r['stock'],
+        'image' => $r['image'],
     ], $s->fetchAll());
     echo json_encode(['items' => $items, 'pages' => $pages]);
 } catch (Throwable $e) {
