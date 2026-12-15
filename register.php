@@ -61,7 +61,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (!$errors) {
         try {
-            // The role is always 'member'. It is never taken from the form.
             $pdo->prepare(
                 'INSERT INTO users (full_name, email, password_hash, phone, delivery_address, postcode, city, state, role)
                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
@@ -72,7 +71,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             header('Location: login.php?registered=1');
             exit;
         } catch (PDOException $e) {
-            if ($e->getCode() === '23000') { // the unique email rule
+            if ($e->getCode() === '23000') {
                 $errors[] = 'That email is already registered.';
             } else {
                 error_log('Registration failed: ' . $e->getMessage());
@@ -84,43 +83,48 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 page_start('Register');
 ?>
-<h1>Create your account</h1>
-<?php show_errors($errors); ?>
-<form method="post" action="register.php" style="display:grid;gap:12px;max-width:520px">
-  <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
-  <label>Full name
-    <input name="full_name" required minlength="3" maxlength="100" pattern="[\p{L} '\-.@\/]+" autocomplete="name" value="<?= h($v['full_name']) ?>" style="width:100%">
-  </label>
-  <label>Email
-    <input type="email" name="email" required maxlength="100" autocomplete="email" value="<?= h($v['email']) ?>" style="width:100%">
-  </label>
-  <label>Contact number
-    <input name="phone" required pattern="(0|\+60)1\d{8,9}" maxlength="13" placeholder="0128765432" autocomplete="tel" value="<?= h($v['phone']) ?>">
-  </label>
-  <label>Delivery address
-    <input name="address" required minlength="10" maxlength="200" autocomplete="street-address" value="<?= h($v['address']) ?>" style="width:100%">
-  </label>
-  <label>Postcode
-    <input name="postcode" required pattern="\d{5}" maxlength="5" autocomplete="postal-code" value="<?= h($v['postcode']) ?>">
-  </label>
-  <label>City
-    <input name="city" required minlength="2" maxlength="80" value="<?= h($v['city']) ?>">
-  </label>
-  <label>State
-    <select name="state" required>
-      <?php foreach ($STATES as $state): ?>
-        <option<?= $state === $v['state'] ? ' selected' : '' ?>><?= h($state) ?></option>
-      <?php endforeach; ?>
-    </select>
-  </label>
-  <label>Password
-    <input type="password" name="password" required minlength="10" maxlength="64" autocomplete="new-password" style="width:100%">
-  </label>
-  <label>Confirm password
-    <input type="password" name="confirm" required minlength="10" maxlength="64" autocomplete="new-password" style="width:100%">
-  </label>
-  <p>Use 10 to 64 characters with uppercase, lowercase, a number and a special character.</p>
-  <button class="primary">Register</button>
-</form>
-<p>Already a member? <a href="login.php">Log in</a></p>
+<div class="auth-box">
+  <h1>Create Your Kraf Borneo Account</h1>
+  <p class="muted-text">Register your personal and delivery details to shop and order authentic Sarawak crafts.</p>
+  <?php show_errors($errors); ?>
+  <form method="post" action="register.php" class="form-stack">
+    <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
+    <label>Full name
+      <input name="full_name" required minlength="3" maxlength="100" pattern="[\p{L} '\-.@\/]+" autocomplete="name" value="<?= h($v['full_name']) ?>">
+    </label>
+    <label>Email
+      <input type="email" name="email" required maxlength="100" autocomplete="email" value="<?= h($v['email']) ?>">
+    </label>
+    <label>Contact number
+      <input name="phone" required pattern="(0|\+60)1\d{8,9}" maxlength="13" placeholder="0128765432" autocomplete="tel" value="<?= h($v['phone']) ?>">
+    </label>
+    <label>Delivery address
+      <input name="address" required minlength="10" maxlength="200" autocomplete="street-address" value="<?= h($v['address']) ?>">
+    </label>
+    <div class="two-col">
+      <label>Postcode
+        <input name="postcode" required pattern="\d{5}" maxlength="5" autocomplete="postal-code" value="<?= h($v['postcode']) ?>">
+      </label>
+      <label>City
+        <input name="city" required minlength="2" maxlength="80" value="<?= h($v['city']) ?>">
+      </label>
+    </div>
+    <label>State
+      <select name="state" required>
+        <?php foreach ($STATES as $state): ?>
+          <option<?= $state === $v['state'] ? ' selected' : '' ?>><?= h($state) ?></option>
+        <?php endforeach; ?>
+      </select>
+    </label>
+    <label>Password
+      <input type="password" name="password" required minlength="10" maxlength="64" autocomplete="new-password">
+    </label>
+    <label>Confirm password
+      <input type="password" name="confirm" required minlength="10" maxlength="64" autocomplete="new-password">
+    </label>
+    <p class="muted-text" style="margin:0;font-size:0.88rem;">Use 10 to 64 characters with uppercase, lowercase, a number and a special character.</p>
+    <button class="primary">Register Account</button>
+  </form>
+  <p>Already a member? <a href="login.php"><strong>Log in here</strong></a></p>
+</div>
 <?php page_end();
