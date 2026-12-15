@@ -1,8 +1,6 @@
 <?php
-// checkout.php: checkout form, order processing and receipt for KRAFBORNEO.
-// Needs db.php ($pdo) and a login page that sets $_SESSION['user_id'].
+// checkout.php: server-verified atomic checkout, mock payment processing, and receipt view.
 declare(strict_types=1);
-
 require __DIR__ . '/common.php';
 
 class CheckoutError extends RuntimeException {}
@@ -12,7 +10,6 @@ function money(int $cents): string
     return 'RM' . number_format($cents / 100, 2);
 }
 
-// ---------- Access control: only logged-in members may check out ----------
 if (empty($_SESSION['user_id'])) {
     header('Location: login.php?next=checkout.php');
     exit;
@@ -31,18 +28,13 @@ if (!$user || $user['role'] !== 'member') {
     exit;
 }
 
-$states = [
-    'Johor', 'Kedah', 'Kelantan', 'Melaka', 'Negeri Sembilan', 'Pahang', 'Penang',
-    'Perak', 'Perlis', 'Sabah', 'Sarawak', 'Selangor', 'Terengganu',
-    'Kuala Lumpur', 'Labuan', 'Putrajaya',
-];
 $methods = ['Online Banking', 'Credit Card', 'E-Wallet', 'Test: failed payment'];
 
 if (empty($_SESSION['csrf'])) {
     $_SESSION['csrf'] = bin2hex(random_bytes(32));
 }
 
-// ---------- Receipt view: only the owner of the order can see it ----------
+// ---------- Receipt view ----------
 if (isset($_GET['receipt'])) {
     $orderId = (int) $_GET['receipt'];
     $stmt = $pdo->prepare(
@@ -68,27 +60,31 @@ if (isset($_GET['receipt'])) {
     );
     $stmt->execute([$orderId]);
 
-    page_start('Receipt');
-    echo '<h1>Thank you for your order</h1>';
-    echo '<p>Order #' . $orderId . ' &middot; ' . h($order['status']) . ' &middot; '
+    page_start('Order Receipt');
+    echo '<div class="panel-card">';
+    echo '<span class="hero-kicker">Official Receipt</span>';
+    echo '<h1>Thank you for your order, ' . h($user['full_name']) . '!</h1>';
+    echo '<p><strong>Order #' . $orderId . '</strong> &middot; Status: <span class="badge-cat">' . h($order['status']) . '</span> &middot; '
         . h($order['order_date']) . '</p>';
-    echo '<p>Payment: ' . h((string) $order['payment_method']) . ' (reference '
-        . h((string) $order['transaction_reference']) . ')</p>';
+    echo '<p>Payment Method: <strong>' . h((string) $order['payment_method']) . '</strong> (Ref: <code>'
+        . h((string) $order['transaction_reference']) . '</code>)</p>';
     foreach ($stmt as $line) {
         echo '<div class="row"><b>' . h($line['product_name']) . '</b><span>'
             . (int) $line['quantity'] . ' x RM' . h($line['unit_price'])
-            . '</span><span>RM' . h($line['subtotal']) . '</span></div>';
+            . '</span><span><strong>RM' . h($line['subtotal']) . '</strong></span></div>';
     }
-    echo '<p class="total">Total <strong>RM' . h($order['total_amount']) . '</strong></p>';
-    echo '<p>Delivery to: ' . h($order['delivery_address']) . ', ' . h($order['postcode'])
+    echo '<p class="total">Total Paid <strong>RM' . h($order['total_amount']) . '</strong></p>';
+    echo '<p><strong>Buyer:</strong> ' . h($user['full_name']) . ' (' . h($user['phone']) . ', ' . h($user['email']) . ')</p>';
+    echo '<p><strong>Delivery Address:</strong> ' . h($order['delivery_address']) . ', ' . h($order['postcode'])
         . ' ' . h($order['city']) . ', ' . h($order['state']) . '</p>';
-    echo '<a class="button" href="index.html">Continue shopping</a>';
+    echo '<div class="actions"><a class="button" href="index.html">Continue Shopping</a><a class="button secondary-outline" href="orders.php">All Orders</a></div>';
+    echo '</div>';
     echo '<script>try { localStorage.removeItem("cart"); } catch (e) {}</script>';
     page_end();
     exit;
 }
 
-// ---------- Form values (from the member profile, or from a failed attempt) ----------
+// ---------- Form values ----------
 $values = [
     'address' => $user['delivery_address'],
     'postcode' => $user['postcode'],
@@ -98,7 +94,7 @@ $values = [
 ];
 $errors = [];
 
-// ---------- Process the order ----------
+// ---------- Process order ----------
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!hash_equals($_SESSION['csrf'], (string) ($_POST['csrf'] ?? ''))) {
         http_response_code(403);
@@ -109,7 +105,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $values[$field] = trim((string) ($_POST[$field] ?? ''));
     }
 
-    // Server-side validation of the delivery details
     $length = mb_strlen($values['address']);
     if ($length < 10 || $length > 200) {
         $errors[] = 'Address must be 10 to 200 characters.';
@@ -121,14 +116,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($length < 2 || $length > 80) {
         $errors[] = 'City must be 2 to 80 characters.';
     }
-    if (!in_array($values['state'], $states, true)) {
+    if (!in_array($values['state'], $STATES, true)) {
         $errors[] = 'Choose a state from the list.';
     }
     if (!in_array($values['method'], $methods, true)) {
         $errors[] = 'Choose a payment method.';
     }
 
-    // The browser sends only product ids and quantities. Prices come from the database.
     $wanted = [];
     $raw = json_decode((string) ($_POST['cart'] ?? '[]'), true);
     if (is_array($raw)) {
@@ -143,7 +137,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
     }
-    ksort($wanted); // lock rows in the same order every time to avoid deadlocks
+    ksort($wanted);
     if (!$wanted) {
         $errors[] = 'Your cart is empty.';
     }
@@ -152,7 +146,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         try {
             $pdo->beginTransaction();
 
-            // Lock each product row, so two buyers cannot take the last unit
             $select = $pdo->prepare(
                 'SELECT product_id, product_name, price, stock, availability
                  FROM products WHERE product_id = ? FOR UPDATE'
@@ -202,7 +195,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
             }
 
-            // Dummy payment: the test option fails, which rolls back the whole order
             if ($values['method'] === 'Test: failed payment') {
                 throw new CheckoutError('Payment failed. You were not charged and no stock was used.');
             }
@@ -226,59 +218,65 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($pdo->inTransaction()) {
                 $pdo->rollBack();
             }
-            error_log('Checkout failed: ' . $e->getMessage()); // details go to the log, not the page
+            error_log('Checkout failed: ' . $e->getMessage());
             $errors[] = 'Something went wrong. Please try again.';
         }
     }
 
     if (!$errors) {
-        // Email after the commit. If mail is not set up, the order is still saved.
         @mail(
             $user['email'],
-            'Your KRAFBORNEO receipt, order #' . $orderId,
-            'Hi ' . $user['full_name'] . ", thank you for your order.\n"
-                . 'Order #' . $orderId . ' total: ' . money($totalCents) . "\n"
+            'Your KRAF BORNEO receipt, order #' . $orderId,
+            'Hi ' . $user['full_name'] . ", thank you for your order.
+"
+                . 'Order #' . $orderId . ' total: ' . money($totalCents) . "
+"
                 . 'View your receipt after logging in.',
             'From: no-reply@krafborneo.local'
         );
         $_SESSION['csrf'] = bin2hex(random_bytes(32));
-        header('Location: checkout.php?receipt=' . $orderId); // avoids a double submit on refresh
+        header('Location: checkout.php?receipt=' . $orderId);
         exit;
     }
 }
 
-// ---------- Checkout form ----------
 page_start('Checkout');
-echo '<h1>Checkout</h1>';
-foreach ($errors as $error) {
-    echo '<p role="alert" style="color:#7a1f2b"><strong>' . h($error) . '</strong></p>';
-}
+echo '<div class="auth-box"><h1>Checkout</h1>';
+show_errors($errors);
 ?>
 <div id="summary"></div>
 <p class="total">Total <strong id="total">RM0.00</strong></p>
-<p>Prices are checked again on the server when you pay.</p>
+<p class="muted-text">Prices are checked again on the server when you pay.</p>
 
-<form method="post" action="checkout.php" style="display:grid;gap:12px;max-width:520px">
+<form method="post" action="checkout.php" class="form-stack">
   <input type="hidden" name="csrf" value="<?= h($_SESSION['csrf']) ?>">
   <input type="hidden" name="cart" id="cart-data">
 
+  <label>Buyer Name
+    <input value="<?= h($user['full_name']) ?>" readonly>
+  </label>
+  <label>Contact Phone
+    <input value="<?= h($user['phone']) ?>" readonly>
+  </label>
   <label>Delivery address
-    <input name="address" required minlength="10" maxlength="200" value="<?= h($values['address']) ?>" style="width:100%">
+    <input name="address" required minlength="10" maxlength="200" value="<?= h($values['address']) ?>">
   </label>
-  <label>Postcode
-    <input name="postcode" required pattern="\d{5}" maxlength="5" value="<?= h($values['postcode']) ?>">
-  </label>
-  <label>City
-    <input name="city" required minlength="2" maxlength="80" value="<?= h($values['city']) ?>">
-  </label>
+  <div class="two-col">
+    <label>Postcode
+      <input name="postcode" required pattern="\d{5}" maxlength="5" value="<?= h($values['postcode']) ?>">
+    </label>
+    <label>City
+      <input name="city" required minlength="2" maxlength="80" value="<?= h($values['city']) ?>">
+    </label>
+  </div>
   <label>State
     <select name="state" required>
-      <?php foreach ($states as $state): ?>
+      <?php foreach ($STATES as $state): ?>
         <option<?= $state === $values['state'] ? ' selected' : '' ?>><?= h($state) ?></option>
       <?php endforeach; ?>
     </select>
   </label>
-  <label>Payment method (dummy payment)
+  <label>Payment method (mock payment)
     <select name="method">
       <?php foreach ($methods as $method): ?>
         <option<?= $method === $values['method'] ? ' selected' : '' ?>><?= h($method) ?></option>
@@ -287,9 +285,9 @@ foreach ($errors as $error) {
   </label>
   <button class="primary" id="pay">Pay now</button>
 </form>
+</div>
 
 <script>(function () {
-// Show the cart saved by the shop. The server ignores these prices and uses its own.
 let cart = [];
 try { cart = JSON.parse(localStorage.getItem("cart")) || []; } catch (e) {}
 
