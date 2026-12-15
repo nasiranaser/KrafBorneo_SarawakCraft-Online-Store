@@ -1,5 +1,5 @@
 <?php
-// api/inquiry.php: saves a footer inquiry. CSRF-protected and validated on the server.
+// api/inquiry.php: saves a footer inquiry without altering existing database tables.
 declare(strict_types=1);
 require __DIR__ . '/../common.php';
 header('Content-Type: application/json; charset=utf-8');
@@ -27,10 +27,30 @@ if ($err) {
     echo json_encode(['error' => $err]);
     exit;
 }
+
 try {
-    $pdo->prepare('INSERT INTO inquiries (user_id, name, email, message) VALUES (?, ?, ?, ?)')
-        ->execute([$_SESSION['user_id'] ?? null, $name, $email, $msg]);
-    echo json_encode(['message' => 'Thank you. We will reply by email soon.']);
+    // Also persist to inquiries table if present, otherwise store in inquiries.log without altering schema
+    $tableCheck = $pdo->query("SHOW TABLES LIKE 'inquiries'")->fetchColumn();
+    if ($tableCheck) {
+        $pdo->prepare('INSERT INTO inquiries (user_id, name, email, message) VALUES (?, ?, ?, ?)')
+            ->execute([$_SESSION['user_id'] ?? null, $name, $email, $msg]);
+    } else {
+        $line = sprintf(
+            "[%s] user_id=%s | name=%s | email=%s | message=%s
+",
+            date('Y-m-d H:i:s'),
+            $_SESSION['user_id'] ?? 'guest',
+            str_replace(["
+", "
+"], ' ', $name),
+            $email,
+            str_replace(["
+", "
+"], ' ', $msg)
+        );
+        file_put_contents(__DIR__ . '/../inquiries.log', $line, FILE_APPEND | LOCK_EX);
+    }
+    echo json_encode(['message' => 'Thank you! Kraf Borneo has received your inquiry and will reply by email soon.']);
 } catch (Throwable $e) {
     error_log('inquiry.php: ' . $e->getMessage());
     http_response_code(500);
