@@ -1,22 +1,24 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Your cart | KRAFBORNEO</title>
-<link rel="stylesheet" href="style.css">
-</head>
-<body data-page="cart">
-<div id="site-header"></div>
-<main id="main">
-<h1>Your cart</h1>
-<p id="status" role="status"></p>
-<div id="cart"></div>
-<p class="total">Total <strong id="total">RM0.00</strong></p>
-<button type="button" class="primary" id="checkout">Checkout</button>
-<p>You need to be logged in to check out. Prices and stock are checked again on the server.</p>
-</main>
-<div id="site-footer"></div>
-<script src="app.js"></script>
-</body>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Your Cart | KRAF BORNEO</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body data-page="cart">
+    <div id="site-header"></div>
+    <main id="main">
+      <h1>Your Shopping Cart</h1>
+      <p id="status" role="status"></p>
+      <div id="cart" class="panel-card"></div>
+      <div class="checkout-bar">
+        <p class="total">Total <strong id="total">RM0.00</strong></p>
+        <button type="button" class="primary" id="checkout">Proceed to Payment</button>
+      </div>
+      <p class="muted-text">Members must be logged in to add items or complete payment. Prices and stock are verified on the server.</p>
+    </main>
+    <div id="site-footer"></div>
+    <script src="app.js"></script>
+  </body>
 </html>
