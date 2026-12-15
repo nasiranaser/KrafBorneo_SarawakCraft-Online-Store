@@ -65,6 +65,9 @@ page_start('Login');
 <?php if ($next === 'checkout.php'): ?>
   <p>Please log in or register to check out.</p>
 <?php endif; ?>
+<?php if (isset($_GET['need'])): ?>
+  <p role="status"><strong>Please log in or register before adding items to your cart or ordering.</strong></p>
+<?php endif; ?>
 <?php show_errors($errors); ?>
 <form method="post" action="login.php" style="display:grid;gap:12px;max-width:420px">
   <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
