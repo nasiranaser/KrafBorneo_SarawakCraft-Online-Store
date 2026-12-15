@@ -3,36 +3,13 @@
 // Needs db.php ($pdo) and a login page that sets $_SESSION['user_id'].
 declare(strict_types=1);
 
-session_set_cookie_params(['httponly' => true, 'samesite' => 'Lax']);
-session_start();
-require __DIR__ . '/db.php';
+require __DIR__ . '/common.php';
 
 class CheckoutError extends RuntimeException {}
-
-function h(string $text): string
-{
-    return htmlspecialchars($text, ENT_QUOTES, 'UTF-8');
-}
 
 function money(int $cents): string
 {
     return 'RM' . number_format($cents / 100, 2);
-}
-
-function page_start(string $title): void
-{
-    echo '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">'
-        . '<meta name="viewport" content="width=device-width, initial-scale=1">'
-        . '<title>' . h($title) . ' | KRAFBORNEO</title>'
-        . '<link rel="stylesheet" href="style.css"></head><body>'
-        . '<header><a class="brand" href="index.html">KRAFBORNEO</a><nav>'
-        . '<a href="index.html">Shop</a><a href="cart.html">Cart</a>'
-        . '<a href="logout.php">Logout</a></nav></header><div class="stripe"></div><main>';
-}
-
-function page_end(): void
-{
-    echo '</main></body></html>';
 }
 
 // ---------- Access control: only logged-in members may check out ----------
@@ -311,7 +288,7 @@ foreach ($errors as $error) {
   <button class="primary" id="pay">Pay now</button>
 </form>
 
-<script>
+<script>(function () {
 // Show the cart saved by the shop. The server ignores these prices and uses its own.
 let cart = [];
 try { cart = JSON.parse(localStorage.getItem("cart")) || []; } catch (e) {}
@@ -332,5 +309,6 @@ if (!cart.length) {
 document.getElementById("total").textContent = "RM" + total.toFixed(2);
 document.getElementById("cart-data").value =
   JSON.stringify(cart.map(item => ({ id: item.id, qty: item.qty })));
+})();
 </script>
 <?php page_end();
