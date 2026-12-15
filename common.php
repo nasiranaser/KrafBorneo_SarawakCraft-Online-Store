@@ -42,21 +42,16 @@ function csrf_check(): void
 
 function page_start(string $title): void
 {
-    $account = empty($_SESSION['user_id'])
-        ? '<a href="login.php">Login</a><a href="register.php">Register</a>'
-        : '<a href="logout.php">Logout</a>';
     echo '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">'
         . '<meta name="viewport" content="width=device-width, initial-scale=1">'
         . '<title>' . h($title) . ' | KRAFBORNEO</title>'
-        . '<link rel="stylesheet" href="style.css"></head><body>'
-        . '<header><a class="brand" href="index.html">KRAFBORNEO</a><nav>'
-        . '<a href="index.html">Shop</a><a href="cart.html">Cart</a>' . $account
-        . '</nav></header><div class="stripe"></div><main>';
+        . '<link rel="stylesheet" href="style.css"></head><body data-page="php">'
+        . '<div id="site-header"></div><main id="main">';
 }
 
 function page_end(): void
 {
-    echo '</main></body></html>';
+    echo '</main><div id="site-footer"></div><script src="app.js"></script></body></html>';
 }
 
 function show_errors(array $errors): void
