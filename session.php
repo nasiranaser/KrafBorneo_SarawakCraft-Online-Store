@@ -1,5 +1,5 @@
 <?php
-// api/session.php: tells the browser who is logged in, and gives a CSRF token.
+// api/session.php: tells the browser who is logged in, and provides a CSRF token.
 declare(strict_types=1);
 require __DIR__ . '/../common.php';
 header('Content-Type: application/json; charset=utf-8');
