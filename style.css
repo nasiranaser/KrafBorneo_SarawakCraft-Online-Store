@@ -187,3 +187,51 @@ h2 {
   font-size: 1.05rem;
   margin-top: 0;
 }
+
+/* ===== Accessibility and footer ===== */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: absolute;
+  left: 8px;
+  top: -60px;
+  padding: 10px 16px;
+  background: #1c1b29;
+  color: #fff;
+  border-radius: 8px;
+  z-index: 10;
+}
+
+.skip-link:focus {
+  top: 8px;
+  color: #fff;
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 3px solid #e3a21a;
+  outline-offset: 2px;
+}
+
+nav a[aria-current="page"] {
+  font-weight: 700;
+  color: #7a1f2b;
+}
+
+footer {
+  text-align: center;
+  padding: 24px 20px;
+  color: #55535e;
+}
