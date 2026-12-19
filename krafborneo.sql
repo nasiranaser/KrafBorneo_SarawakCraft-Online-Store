@@ -210,6 +210,18 @@ VALUES
 (4, 'Decorative Pottery Bowl', 'Handmade bowl for home decoration.', 70.00, 17, 'pottery-bowl.jpg', TRUE),
 (4, 'Mini Pottery Set', 'A set of small decorative handmade pottery pieces.', 110.00, 9, 'mini-pottery-set.jpg', TRUE);
 
+-- ADDED SAMPLE ACCOUNTS: 3 admins and 4 members roles (update password_hash via PHP password_hash()).
+INSERT INTO users
+(full_name, email, password_hash, phone, delivery_address, postcode, city, state, role)
+VALUES
+('Mcmannement Essau Backhem Anak Putra Ganti', 'mcmannement.102677@krafborneo.my', '$2y$10$REPLACE_WITH_REAL_BCRYPT_HASH_FROM_PHP_PASSWORD_HASH', '0128010267', 'No. 14, Lorong Stampin Barat 5', '93350', 'Kuching', 'Sarawak', 'admin'),
+('Nur Nasira Binti Naser', 'nasira.105685@krafborneo.my', '$2y$10$REPLACE_WITH_REAL_BCRYPT_HASH_FROM_PHP_PASSWORD_HASH', '0138010568', 'Lot 28, Jalan Datuk Mohd Musa', '94300', 'Kota Samarahan', 'Sarawak', 'admin'),
+('Mirza Syahmina Binti Mustafar', 'mirza.102686@krafborneo.my', '$2y$10$REPLACE_WITH_REAL_BCRYPT_HASH_FROM_PHP_PASSWORD_HASH', '0148010268', 'No. 9, Taman Desa Ilmu', '94300', 'Kota Samarahan', 'Sarawak', 'member'),
+('Mohammad Armin Bin Eramlee', 'armin.105054@krafborneo.my', '$2y$10$REPLACE_WITH_REAL_BCRYPT_HASH_FROM_PHP_PASSWORD_HASH', '0168010505', 'Lot 45, Jalan Tun Ahmad Zaidi', '93100', 'Kuching', 'Sarawak', 'member'),
+('Ell Ezzra binti Tazrin', 'ellezzra.103954@krafborneo.my', '$2y$10$REPLACE_WITH_REAL_BCRYPT_HASH_FROM_PHP_PASSWORD_HASH', '0178010395', 'No. 21, Lorong Stapok Utama', '93250', 'Kuching', 'Sarawak', 'member'),
+('Muhammad Asyraf bin Ismawi', 'asyraf.102726@krafborneo.my', '$2y$10$REPLACE_WITH_REAL_BCRYPT_HASH_FROM_PHP_PASSWORD_HASH', '0198010272', 'Lot 7, Jalan Serian Kuching', '94700', 'Serian', 'Sarawak', 'member'),
+('Mohamad Irman bin Bally', 'irman.105019@krafborneo.my', '$2y$10$REPLACE_WITH_REAL_BCRYPT_HASH_FROM_PHP_PASSWORD_HASH', '01180105019', 'No. 33, Jalan Pujut 7', '98000', 'Miri', 'Sarawak', 'admin');
+
 -- Optional verification queries
 SELECT * FROM categories;
 SELECT product_id, product_name, price, stock, category_id FROM products;
