@@ -1,4 +1,5 @@
-// true = sample data. Set to false once your PHP endpoints are ready.
+// true = sample data (GitHub Pages / static preview).
+// Set to false once deployed to your PHP + MySQL server.
 const DEMO = true;
 
 // ===== Helpers =====
@@ -7,7 +8,7 @@ const money = (n) => "RM" + Number(n).toFixed(2);
 const el = (tag, text = "", cls = "") =>
   Object.assign(document.createElement(tag), { textContent: text, className: cls });
 
-// ===== Sample products =====
+// ===== Sample products (20 Sarawak crafts across 4 categories) =====
 const SAMPLE = [
   [
     "Pua Kumbu",
@@ -31,10 +32,14 @@ const SAMPLE = [
   ],
 ]
   .flatMap(([category, list, prefix]) =>
-    list.split(",").map((s) => {
-      const [name, price, stock] = s.split(":");
-      return { name: prefix + name, category, price: +price, stock: +stock };
-    }),
+    list
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .map((s) => {
+        const [name, price, stock] = s.split(":");
+        return { name: prefix + name, category, price: +price, stock: +stock };
+      }),
   )
   .map((p, i) => ({ id: i + 1, ...p }));
 
@@ -214,7 +219,7 @@ function sampleStats() {
   const catVal = $("category")?.value || "";
   const orders = Array.from({ length: 36 }, (_, i) => ({
     date: `2026-${String(7 + (i % 6)).padStart(2, "0")}-10`,
-    p: SAMPLE[(i * 7) % 20],
+    p: SAMPLE[(i * 7) % SAMPLE.length],
     status: statuses[(i * 3) % 5],
   })).filter(
     (o) =>
@@ -230,9 +235,7 @@ function sampleStats() {
     byCategory: {},
     byStatus: {},
   };
-  const products = SAMPLE.filter(
-    (p) => !catVal || p.category === catVal,
-  );
+  const products = SAMPLE.filter((p) => !catVal || p.category === catVal);
   s.products = products.length;
   s.lowStock = products.filter((p) => p.stock <= 8);
   for (const o of orders.sort((a, b) => a.date.localeCompare(b.date))) {
@@ -285,10 +288,14 @@ async function loadStats() {
 
 // ===== Session, shared header and footer =====
 const esc = (s) =>
-  String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-const session = fetch("api/session.php", { headers: { Accept: "application/json" } })
-  .then((r) => r.json())
-  .catch(() => ({ logged_in: false, csrf: "" }));
+  String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&", "<": "<", ">": ">", '"': """, "'": "'" })[c]);
+
+const session = DEMO
+  ? Promise.resolve({ logged_in: false, csrf: "" })
+  : fetch("api/session.php", { headers: { Accept: "application/json" } })
+      .then((r) => r.json())
+      .catch(() => ({ logged_in: false, csrf: "" }));
+
 const STATES = ["Johor","Kedah","Kelantan","Melaka","Negeri Sembilan","Pahang","Penang","Perak","Perlis","Sabah","Sarawak","Selangor","Terengganu","Kuala Lumpur","Labuan","Putrajaya"];
 const svg = (d) =>
   `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -301,6 +308,12 @@ const ICON = {
   wa: '<path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/><path d="M9 9c0 3 3 6 6 6l1-1.5-2-1-1 .8c-1-.5-1.8-1.3-2.3-2.3l.8-1-1-2z"/>',
 };
 
+function notifyDemoAuth(e) {
+  if (!DEMO) return;
+  e.preventDefault();
+  alert("Login & Register require the live PHP + MySQL server. This GitHub Pages link is a static preview.");
+}
+
 function renderChrome() {
   const here = location.pathname.split("/").pop() || "index.html";
   const hd = $("site-header");
@@ -309,10 +322,12 @@ function renderChrome() {
 <header><a class="brand" href="index.html"><img src="logo.svg" alt="KRAFBORNEO - Sarawak Crafts Online Store" width="300" height="74"></a>
 <nav aria-label="Main"><a href="index.html"${here === "index.html" ? ' aria-current="page"' : ""}>Shop</a>
 <a href="cart.html"${here === "cart.html" ? ' aria-current="page"' : ""}>Cart (<span id="count">0</span>)</a>
-<span id="account"><a href="login.php">Login</a><a href="register.php">Register</a></span></nav></header>
+<span id="account"><a href="login.php" id="login-link">Login</a><a href="register.php" id="register-link">Register</a></span></nav></header>
 <div class="stripe"></div>
 <section class="hero"><p class="tag">Heritage woven by hand, from the heart of Borneo.</p>
 <p>KRAFBORNEO is Sarawak's online craft store. We bring Pua Kumbu textiles, beadwork, wood carvings and pottery from local artisans to your door, so every purchase helps keep Borneo's living heritage alive.</p></section>`;
+    $("login-link")?.addEventListener("click", notifyDemoAuth);
+    $("register-link")?.addEventListener("click", notifyDemoAuth);
     saveCart();
   }
 
@@ -341,26 +356,39 @@ function renderChrome() {
 <label>Message<textarea name="message" required minlength="10" maxlength="1000" rows="4"></textarea></label>
 <button class="primary">Send inquiry</button></form>
 <p id="inq-msg" role="status"></p></section></div>
-<p class="copy">&copy; 2026 KRAFBORNEO. Sarawak Crafts Online Store. Project 2 TMN3223.</p></footer>`;
-    $("inq").onsubmit = async (e) => {
-      e.preventDefault();
-      const f = e.target, m = $("inq-msg"), fd = new FormData(f);
-      fd.append("csrf", (await session).csrf || "");
-      m.textContent = "Sending...";
-      try {
-        const r = await fetch("api/inquiry.php", { method: "POST", body: fd });
-        const d = await r.json();
-        m.textContent = d.message || d.error || "Done.";
-        if (r.ok) f.reset();
-      } catch {
-        m.textContent = "Could not send your inquiry. Please try again.";
-      }
-    };
+<p class="copy">© 2026 KRAFBORNEO. Sarawak Crafts Online Store. Project 2 TMN3223.</p></footer>`;
+    const inq = $("inq");
+    if (inq) {
+      inq.onsubmit = async (e) => {
+        e.preventDefault();
+        const f = e.target,
+          m = $("inq-msg");
+        if (DEMO) {
+          if (m) m.textContent = "Inquiry demo mode: PHP backend is required to send messages.";
+          return;
+        }
+        const fd = new FormData(f);
+        fd.append("csrf", (await session).csrf || "");
+        if (m) m.textContent = "Sending...";
+        try {
+          const r = await fetch("api/inquiry.php", { method: "POST", body: fd });
+          const d = await r.json();
+          if (m) m.textContent = d.message || d.error || "Done.";
+          if (r.ok) f.reset();
+        } catch {
+          if (m) m.textContent = "Could not send your inquiry. Please try again.";
+        }
+      };
+    }
   }
 }
 
 // ===== Login gate and cart helpers =====
 async function requireLogin(next) {
+  if (DEMO) {
+    alert("Checkout and cart actions require the live PHP + MySQL server.");
+    return false;
+  }
   const s = await session;
   if (!s.logged_in) {
     location.href = "login.php?need=1&next=" + encodeURIComponent(next);
@@ -374,6 +402,7 @@ async function requireLogin(next) {
   }
   return true;
 }
+
 function addToCart(p) {
   const item = cart.find((i) => i.id === p.id);
   if (!item) cart.push({ id: p.id, name: p.name, price: +p.price, stock: +p.stock, qty: 1 });
@@ -385,7 +414,8 @@ function addToCart(p) {
 async function openPay() {
   if (!cart.length) return;
   if (!(await requireLogin("cart.html"))) return;
-  const s = await session, u = s.user || {};
+  const s = await session,
+    u = s.user || {};
   $("pay")?.remove();
   const d = document.createElement("dialog");
   d.id = "pay";
@@ -442,29 +472,40 @@ saveCart();
 const view = document.body.dataset.page;
 if (view === "shop") {
   let timer;
-  $("filters").oninput = () => {
-    clearTimeout(timer);
-    timer = setTimeout(() => {
-      page = 1;
+  const filters = $("filters");
+  if (filters) {
+    filters.oninput = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        page = 1;
+        loadProducts();
+      }, 250);
+    };
+  }
+  const prevBtn = $("prev");
+  if (prevBtn) {
+    prevBtn.onclick = () => {
+      page--;
       loadProducts();
-    }, 250);
-  };
-  $("prev").onclick = () => {
-    page--;
-    loadProducts();
-  };
-  $("next").onclick = () => {
-    page++;
-    loadProducts();
-  };
+    };
+  }
+  const nextBtn = $("next");
+  if (nextBtn) {
+    nextBtn.onclick = () => {
+      page++;
+      loadProducts();
+    };
+  }
   loadProducts();
 }
 if (view === "cart") {
   showCart();
-  $("checkout").onclick = openPay;
+  const checkoutBtn = $("checkout");
+  if (checkoutBtn) checkoutBtn.onclick = openPay;
   if (location.search.includes("pay=1")) openPay();
 }
 if (view === "admin") {
-  $("filters").onchange = loadStats;
+  const filters = $("filters");
+  if (filters) filters.onchange = loadStats;
   loadStats();
 }
