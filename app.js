@@ -363,6 +363,92 @@ const ICON = {
   wa: '<path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/><path d="M9 9c0 3 3 6 6 6l1-1.5-2-1-1 .8c-1-.5-1.8-1.3-2.3-2.3l.8-1-1-2z"/>',
 };
 
+// GitHub Pages uses a separate guest endpoint. No login cookies are shared.
+function setupGuestInquiry(form) {
+  const api = "https://krafborneo.onlinewebshop.net/api/guest-inquiry.php";
+  const status = $("inq-msg");
+  const button = form.querySelector("button");
+  const fields = ["name", "email", "message"].map(key => form.elements.namedItem(key));
+  const retry = el("button", "Check connection");
+  retry.type = "button";
+  retry.hidden = true;
+  const preview = el("div");
+  preview.style.whiteSpace = "pre-wrap";
+  preview.style.overflowWrap = "anywhere";
+  status.after(preview, retry);
+  let online = false;
+
+  async function request(body) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 12000);
+    try {
+      const response = await fetch(api, {
+        method: body ? "POST" : "GET", body, credentials: "omit", redirect: "error",
+        cache: "no-store", signal: controller.signal, headers: { Accept: "application/json" }
+      });
+      const data = await response.json();
+      if (!response.ok || !data) throw new Error("Inquiry service unavailable");
+      return data;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function checkConnection() {
+    retry.hidden = true;
+    button.disabled = true;
+    button.textContent = "Checking connection…";
+    preview.textContent = "";
+    status.textContent = "";
+    try {
+      online = (await request()).ready === true;
+    } catch {
+      online = false;
+    }
+    button.textContent = online ? "Send inquiry" : "Preview inquiry";
+    status.textContent = online ? "" : "Preview only. The store is offline for inquiries. Use sample details. Nothing will be sent.";
+    retry.hidden = online;
+    button.disabled = false;
+  }
+
+  retry.onclick = checkConnection;
+  form.oninput = () => {
+    preview.textContent = "";
+    if (online && !button.disabled) status.textContent = "";
+  };
+  form.onsubmit = async event => {
+    event.preventDefault();
+    if (button.disabled) return;
+    const [name, email, message] = fields.map(field => field.value.trim());
+    if (Array.from(name).length < 2 || Array.from(message).length < 10 || !email) {
+      status.textContent = "Enter a name of at least 2 characters, a valid email and a message of at least 10 characters.";
+      return;
+    }
+    if (!online) {
+      status.textContent = "Preview only. Nothing was sent or saved.";
+      preview.textContent = name + " <" + email + ">\n" + message;
+      return;
+    }
+    const body = new FormData(form);
+    fields.forEach(field => { field.readOnly = true; });
+    button.disabled = true;
+    status.textContent = "Sending…";
+    try {
+      const data = await request(body);
+      if (data.saved !== true) throw new Error("Unconfirmed inquiry");
+      form.reset();
+      status.textContent = "Thank you. Your inquiry was saved.";
+    } catch {
+      status.textContent = "We could not confirm delivery. Your message is still here. Check with the store before sending again.";
+      retry.hidden = false;
+    } finally {
+      fields.forEach(field => { field.readOnly = false; });
+      button.disabled = false;
+    }
+  };
+  checkConnection();
+}
+
 function renderChrome() {
   const here = location.pathname.split("/").pop() || "index.html";
   const hd = $("site-header");
@@ -404,20 +490,15 @@ function renderChrome() {
 <a class="icon" href="https://www.instagram.com/" target="_blank" rel="noopener" aria-label="KRAFBORNEO on Instagram">${svg(ICON.ig)}</a>
 <a class="icon" href="https://wa.me/60823000000" target="_blank" rel="noopener" aria-label="Chat on WhatsApp">${svg(ICON.wa)}</a></div></section>
 <section><h2>Send us an inquiry</h2>
-<form class="inq" id="inq">
+<form class="inq" id="inq" method="post">
 <label>Your name<input name="name" required minlength="2" maxlength="100" autocomplete="name"></label>
 <label>Email<input type="email" name="email" required maxlength="100" autocomplete="email"></label>
-<label>Message<textarea name="message" required minlength="10" maxlength="1000" rows="4"></textarea></label>
+<label>Message (10–1000 characters)<textarea name="message" required minlength="10" maxlength="1000" rows="4"></textarea></label>
 <button class="primary">Send inquiry</button></form>
 <p id="inq-msg" role="status"></p></section></div>
 <p class="copy">&copy; 2026 KRAFBORNEO. Sarawak Crafts Online Store. Project 2 TMN3223.</p></footer>`;
     if (DEMO) {
-      // The static site cannot send an inquiry or accept personal information.
-      const info = $("inq").parentElement;
-      info.replaceChildren(
-        el("h2", "About this demo"),
-        el("p", "Try the cart and preview checkout as a guest. Your cart stays in this browser. Accounts, messages and real orders are unavailable here.")
-      );
+      setupGuestInquiry($("inq"));
       return;
     }
     $("inq").onsubmit = async (e) => {
