@@ -1,5 +1,6 @@
 // true = sample data. Set to false once your PHP endpoints are ready.
-const DEMO = false;
+// const DEMO = false;
+const DEMO = window.location.hostname.endsWith(".github.io");
 
 // ===== Helpers =====
 const $ = (id) => document.getElementById(id);
