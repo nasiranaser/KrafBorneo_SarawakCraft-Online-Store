@@ -181,7 +181,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   <header>
     <a class="brand" href="index.html">KrafBorneo</a>
     <nav aria-label="Primary navigation">
-      <a href="index.html">Home</a>
+      <a href="https://nasiranaser.github.io/KrafBorneo_SarawakCraft-Online-Store/">Home</a>
       <a href="register.php" aria-current="page">Register</a>
       <a href="login.php">Log In</a>
     </nav>
