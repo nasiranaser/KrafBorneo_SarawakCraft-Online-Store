@@ -255,7 +255,7 @@ function sampleStats() {
     s.byStatus[o.status] = (s.byStatus[o.status] || 0) + 1;
     if (o.status !== "Completed") continue;
     s.sales += o.p.price;
-    s.overTime[o.date.slice(0, 7)] = (s.overTime[o.date.slice(0, 7)] || 0) + o.p.price;
+    s.overTime[o.date] = (s.overTime[o.date] || 0) + o.p.price;
     s.byCategory[o.p.category] = (s.byCategory[o.p.category] || 0) + o.p.price;
   }
   return s;

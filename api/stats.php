@@ -32,7 +32,7 @@ $run = function (string $sql, array $args) use ($pdo) {
 
 try {
     $t = $run('SELECT COALESCE(SUM(oi.subtotal),0) AS sales, COUNT(DISTINCT o.order_id) AS tx' . $J . $PAID, $a)->fetch();
-    $overTime = $run("SELECT DATE_FORMAT(o.order_date,'%Y-%m') AS k, SUM(oi.subtotal) AS v" . $J . $PAID . ' GROUP BY k ORDER BY k', $a)->fetchAll(PDO::FETCH_KEY_PAIR);
+    $overTime = $run("SELECT DATE_FORMAT(o.order_date,'%Y-%m-%d') AS k, SUM(oi.subtotal) AS v" . $J . $PAID . ' GROUP BY k ORDER BY k', $a)->fetchAll(PDO::FETCH_KEY_PAIR);
     $byCategory = $run('SELECT c.category_name AS k, SUM(oi.subtotal) AS v' . $J . $PAID . ' GROUP BY c.category_name ORDER BY v DESC', $a)->fetchAll(PDO::FETCH_KEY_PAIR);
     $byStatus = $run('SELECT o.status AS k, COUNT(DISTINCT o.order_id) AS v' . $J . ' GROUP BY o.status', $a)->fetchAll(PDO::FETCH_KEY_PAIR);
 
