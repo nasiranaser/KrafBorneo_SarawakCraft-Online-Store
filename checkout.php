@@ -29,10 +29,7 @@ if (!$user || $user['role'] !== 'member') {
 }
 
 $methods = ['Online Banking', 'Credit Card', 'E-Wallet', 'Test: failed payment'];
-
-if (empty($_SESSION['csrf'])) {
-    $_SESSION['csrf'] = bin2hex(random_bytes(32));
-}
+$token = csrf_token();
 
 // ---------- Receipt view ----------
 if (isset($_GET['receipt'])) {
@@ -96,10 +93,7 @@ $errors = [];
 
 // ---------- Process order ----------
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    if (!hash_equals($_SESSION['csrf'], (string) ($_POST['csrf'] ?? ''))) {
-        http_response_code(403);
-        exit('Invalid request. Please go back and try again.');
-    }
+    csrf_check();
 
     foreach (['address', 'postcode', 'city', 'state', 'method'] as $field) {
         $values[$field] = trim((string) ($_POST[$field] ?? ''));
@@ -227,10 +221,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         @mail(
             $user['email'],
             'Your KRAF BORNEO receipt, order #' . $orderId,
-            'Hi ' . $user['full_name'] . ", thank you for your order.
-"
-                . 'Order #' . $orderId . ' total: ' . money($totalCents) . "
-"
+            'Hi ' . $user['full_name'] . ", thank you for your order.\n"
+                . 'Order #' . $orderId . ' total: ' . money($totalCents) . "\n"
                 . 'View your receipt after logging in.',
             'From: no-reply@krafborneo.local'
         );
@@ -249,7 +241,7 @@ show_errors($errors);
 <p class="muted-text">Prices are checked again on the server when you pay.</p>
 
 <form method="post" action="checkout.php" class="form-stack">
-  <input type="hidden" name="csrf" value="<?= h($_SESSION['csrf']) ?>">
+  <input type="hidden" name="csrf" value="<?= h($token) ?>">
   <input type="hidden" name="cart" id="cart-data">
 
   <label>Buyer Name
