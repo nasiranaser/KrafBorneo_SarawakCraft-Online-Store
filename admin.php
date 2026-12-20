@@ -1,5 +1,5 @@
 <?php
-// admin.php: administrator dashboard with analytics, product management, order status updates & audit log.
+// admin.php: administrator dashboard. Access is enforced on the server.
 declare(strict_types=1);
 require __DIR__ . '/common.php';
 
@@ -20,53 +20,26 @@ if (($_SESSION['role'] ?? '') !== 'admin') {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Admin Dashboard | KRAF BORNEO</title>
+<title>Admin dashboard | KRAFBORNEO</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body data-page="admin">
 <div id="site-header"></div>
 <main id="main">
-  <h1>Administrator Dashboard</h1>
+  <h1>Dashboard</h1>
   <p id="status" role="status"></p>
-
   <div class="filters" id="filters">
     <label>From <input id="from" type="date"></label>
     <label>To <input id="to" type="date"></label>
-    <label>Category
-      <select id="category" aria-label="Category">
-        <option value="">All categories</option>
-        <option>Pua Kumbu</option>
-        <option>Beadwork</option>
-        <option>Wood Carvings</option>
-        <option>Pottery</option>
-      </select>
-    </label>
+    <select id="category" aria-label="Category"><option value="">All categories</option><option>Pua Kumbu</option><option>Beadwork</option><option>Wood Carvings</option><option>Pottery</option></select>
   </div>
-
   <div class="stats" id="stats"></div>
-
   <div class="panels">
-    <section><h2>Sales Over Time</h2><canvas id="overTime"></canvas></section>
-    <section><h2>Sales by Category</h2><canvas id="byCategory"></canvas></section>
-    <section><h2>Orders by Status</h2><canvas id="byStatus"></canvas></section>
-    <section><h2>Low-Stock Products (&le; 8)</h2><ul id="low"></ul></section>
+    <section><h2>Sales over time</h2><canvas id="overTime"></canvas></section>
+    <section><h2>Sales by category</h2><canvas id="byCategory"></canvas></section>
+    <section><h2>Orders by status</h2><canvas id="byStatus"></canvas></section>
+    <section><h2>Low-stock products</h2><ul id="low"></ul></section>
   </div>
-
-  <section class="panel-card" style="margin-top:24px;">
-    <h2>Manage Orders &amp; Status Transitions</h2>
-    <p class="muted-text">Valid flow: Pending Payment &rarr; Confirmed &rarr; Processing &rarr; Completed (or Cancelled/Failed). Every change is recorded in <code>audit_logs</code>.</p>
-    <div id="admin-orders" style="overflow-x:auto;"></div>
-  </section>
-
-  <section class="panel-card" style="margin-top:24px;">
-    <h2>Manage Craft Prices &amp; Stock</h2>
-    <div id="admin-products" style="overflow-x:auto;"></div>
-  </section>
-
-  <section class="panel-card" style="margin-top:24px;">
-    <h2>Recent Audit Logs</h2>
-    <ul id="admin-audit"></ul>
-  </section>
 </main>
 <div id="site-footer"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
