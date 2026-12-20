@@ -184,18 +184,34 @@ const charts = {};
 function draw(id, type, obj) {
   if (!window.Chart || !$(id)) return;
   charts[id]?.destroy();
+  const isSales = id !== "byStatus";
   charts[id] = new Chart($(id), {
     type,
     data: {
       labels: Object.keys(obj || {}),
       datasets: [
         {
-          label: id === "byStatus" ? "Orders" : "Sales (RM)",
+          label: isSales ? "Sales (RM)" : "Orders",
           data: Object.values(obj || {}),
           backgroundColor: ["#7a1f2b", "#1c1b29", "#e3a21a", "#6a6877", "#c9c7d0"],
           borderColor: "#7a1f2b",
+          borderRadius: type === "bar" ? 4 : 0,
+          maxBarThickness: type === "bar" ? 60 : undefined,
         },
       ],
+    },
+    options: {
+      responsive: true,
+      scales: isSales && type === "bar"
+        ? {
+            y: {
+              beginAtZero: true,
+              ticks: {
+                callback: (v) => "RM" + v,
+              },
+            },
+          }
+        : undefined,
     },
   });
 }
@@ -273,7 +289,7 @@ async function loadStats() {
     $("low")?.replaceChildren(
       ...lowStock.map((p) => el("li", `${p.name}: ${p.stock} left`)),
     );
-    draw("overTime", "line", s.overTime);
+    draw("overTime", "bar", s.overTime);
     draw("byCategory", "bar", s.byCategory);
     draw("byStatus", "doughnut", s.byStatus);
   } catch {
@@ -366,12 +382,6 @@ async function requireLogin(next) {
     location.href = "login.php?need=1&next=" + encodeURIComponent(next);
     return false;
   }
-  if (s.user.role !== "member") {
-    if ($("status")) {
-      $("status").textContent = "Administrator accounts cannot place orders. Please use a member account.";
-    }
-    return false;
-  }
   return true;
 }
 function addToCart(p) {
@@ -407,13 +417,16 @@ async function openPay() {
 <label>City<input name="city" required minlength="2" maxlength="80" value="${esc(u.city)}"></label>
 <label>State<select name="state" required>${STATES.map((x) => `<option${x === u.state ? " selected" : ""}>${esc(x)}</option>`).join("")}</select></label></fieldset>
 <fieldset class="pay-grid"><legend>Payment method</legend>
-<label>Method<select name="method" id="pm"><option>Online Banking</option><option>Credit Card</option><option>E-Wallet</option><option>Test: failed payment</option></select></label>
-<div class="pay-grid" data-m="Online Banking"><label>Bank<select><option>Maybank2u</option><option>CIMB Clicks</option><option>Public Bank</option><option>RHB Now</option><option>Bank Islam</option></select></label></div>
-<div class="pay-grid" data-m="Credit Card" hidden>
-<label>Card number<input required inputmode="numeric" pattern="\\d{4} ?\\d{4} ?\\d{4} ?\\d{4}" placeholder="4111 1111 1111 1111" autocomplete="off"></label>
-<label>Expiry (MM/YY)<input required pattern="(0[1-9]|1[0-2])/\\d{2}" placeholder="08/28" autocomplete="off"></label>
-<label>CVV<input required pattern="\\d{3}" maxlength="3" inputmode="numeric" autocomplete="off"></label></div>
-<div class="pay-grid" data-m="E-Wallet" hidden><label>Wallet<select><option>Touch 'n Go eWallet</option><option>GrabPay</option><option>ShopeePay</option><option>Boost</option></select></label></div>
+<label>Method<select name="method" id="pm"><option>FPX Online Banking</option><option>Credit/Debit Card</option><option>E-Wallet</option><option>DuitNow QR</option><option>Test: failed payment</option></select></label>
+<div class="pay-grid" data-m="FPX Online Banking" hidden><label>Bank<select name="bank"><option>Maybank2u</option><option>CIMB Clicks</option><option>Public Bank</option><option>RHB Now</option><option>Bank Islam</option></select></label></div>
+<div class="pay-grid" data-m="Credit/Debit Card" hidden>
+<label>Card number<input name="card_number" required inputmode="numeric" pattern="\\d{4} ?\\d{4} ?\\d{4} ?\\d{4}" placeholder="4111 1111 1111 1111" autocomplete="off"></label>
+<label>Expiry (MM/YY)<input name="card_expiry" required pattern="(0[1-9]|1[0-2])/\\d{2}" placeholder="08/28" autocomplete="off"></label>
+<label>CVV<input name="card_cvv" required pattern="\\d{3,4}" maxlength="4" inputmode="numeric" autocomplete="off"></label></div>
+<div class="pay-grid" data-m="E-Wallet" hidden><label>Wallet<select name="ewallet"><option>Touch 'n Go eWallet</option><option>GrabPay</option><option>Boost</option><option>ShopeePay</option></select></label></div>
+<div class="pay-grid" data-m="DuitNow QR" hidden style="text-align:center;">
+<p class="muted-text">Scan the DuitNow QR code below to complete your payment.</p>
+<img src="assets/duitnow-qr.png" alt="DuitNow QR Payment" style="max-width:180px;margin:0 auto;border-radius:8px;"></div>
 <p data-m="Test: failed payment" hidden>This option simulates a declined payment, so you can see the order roll back.</p>
 <p class="notice">Mock payment only. No money is charged. Do not enter real card details; card fields are never sent to the server.</p></fieldset>
 <div class="row"><button class="primary" id="paybtn">Pay ${money(total)}</button><button type="button" id="pay-cancel">Cancel</button></div>
@@ -424,6 +437,7 @@ async function openPay() {
     d.querySelectorAll("[data-m]").forEach((x) => {
       const on = x.dataset.m === pm.value;
       x.hidden = !on;
+      x.style.display = on ? "" : "none";
       x.querySelectorAll("input,select").forEach((i) => (i.disabled = !on));
     });
   pm.onchange = sync;
