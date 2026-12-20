@@ -12,6 +12,9 @@ body {
   background: #faf9f7;
   line-height: 1.55;
 }
+[hidden] {
+  display: none !important;
+}
 
 /* ===== Header and navigation ===== */
 header {
