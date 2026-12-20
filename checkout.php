@@ -20,15 +20,17 @@ $stmt = $pdo->prepare('SELECT * FROM users WHERE user_id = ?');
 $stmt->execute([$userId]);
 $user = $stmt->fetch();
 
-if (!$user || $user['role'] !== 'member') {
+if (!$user) {
     http_response_code(403);
     page_start('Not allowed');
-    echo '<h1>Not allowed</h1><p>Only registered members can check out.</p>';
+    echo '<h1>Not allowed</h1><p>Account not found.</p>';
     page_end();
     exit;
 }
 
-$methods = ['Online Banking', 'Credit Card', 'E-Wallet', 'Test: failed payment'];
+$methods = ['FPX Online Banking', 'Credit/Debit Card', 'E-Wallet', 'DuitNow QR', 'Test: failed payment'];
+$banks = ['Maybank2u', 'CIMB Clicks', 'Public Bank', 'RHB Now', 'Bank Islam'];
+$wallets = ["Touch 'n Go eWallet", 'GrabPay', 'Boost', 'ShopeePay'];
 $token = csrf_token();
 
 // ---------- Receipt view ----------
@@ -88,6 +90,11 @@ $values = [
     'city' => $user['city'],
     'state' => $user['state'],
     'method' => $methods[0],
+    'bank' => $banks[0],
+    'card_number' => '',
+    'card_expiry' => '',
+    'card_cvv' => '',
+    'ewallet' => $wallets[0],
 ];
 $errors = [];
 
@@ -95,8 +102,10 @@ $errors = [];
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
 
-    foreach (['address', 'postcode', 'city', 'state', 'method'] as $field) {
-        $values[$field] = trim((string) ($_POST[$field] ?? ''));
+    foreach (['address', 'postcode', 'city', 'state', 'method', 'bank', 'card_number', 'card_expiry', 'card_cvv', 'ewallet'] as $field) {
+        if (isset($_POST[$field])) {
+            $values[$field] = trim((string) $_POST[$field]);
+        }
     }
 
     $length = mb_strlen($values['address']);
@@ -115,6 +124,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
     if (!in_array($values['method'], $methods, true)) {
         $errors[] = 'Choose a payment method.';
+    }
+
+    if ($values['method'] === 'FPX Online Banking') {
+        if (!in_array($values['bank'], $banks, true)) {
+            $errors[] = 'Choose a bank for FPX Online Banking.';
+        }
+    } elseif ($values['method'] === 'Credit/Debit Card') {
+        $digitsOnly = preg_replace('/\D+/', '', $values['card_number']);
+        if (!preg_match('/^\d{13,19}$/', (string) $digitsOnly)) {
+            $errors[] = 'Enter a valid card number.';
+        }
+        if (!preg_match('/^(0[1-9]|1[0-2])\/\d{2}$/', $values['card_expiry'])) {
+            $errors[] = 'Enter card expiry in MM/YY format.';
+        }
+        if (!preg_match('/^\d{3,4}$/', $values['card_cvv'])) {
+            $errors[] = 'Enter a valid 3 or 4 digit CVV.';
+        }
+    } elseif ($values['method'] === 'E-Wallet') {
+        if (!in_array($values['ewallet'], $wallets, true)) {
+            $errors[] = 'Choose an e-wallet option.';
+        }
     }
 
     $wanted = [];
@@ -244,12 +274,14 @@ show_errors($errors);
   <input type="hidden" name="csrf" value="<?= h($token) ?>">
   <input type="hidden" name="cart" id="cart-data">
 
-  <label>Buyer Name
-    <input value="<?= h($user['full_name']) ?>" readonly>
-  </label>
-  <label>Contact Phone
-    <input value="<?= h($user['phone']) ?>" readonly>
-  </label>
+  <div class="two-col">
+    <label>Buyer Name
+      <input value="<?= h($user['full_name']) ?>" readonly>
+    </label>
+    <label>Contact Phone
+      <input value="<?= h($user['phone']) ?>" readonly>
+    </label>
+  </div>
   <label>Delivery address
     <input name="address" required minlength="10" maxlength="200" value="<?= h($values['address']) ?>">
   </label>
@@ -261,20 +293,62 @@ show_errors($errors);
       <input name="city" required minlength="2" maxlength="80" value="<?= h($values['city']) ?>">
     </label>
   </div>
-  <label>State
-    <select name="state" required>
-      <?php foreach ($STATES as $state): ?>
-        <option<?= $state === $values['state'] ? ' selected' : '' ?>><?= h($state) ?></option>
-      <?php endforeach; ?>
-    </select>
-  </label>
-  <label>Payment method (mock payment)
-    <select name="method">
-      <?php foreach ($methods as $method): ?>
-        <option<?= $method === $values['method'] ? ' selected' : '' ?>><?= h($method) ?></option>
-      <?php endforeach; ?>
-    </select>
-  </label>
+  <div class="two-col">
+    <label>State
+      <select name="state" required>
+        <?php foreach ($STATES as $state): ?>
+          <option<?= $state === $values['state'] ? ' selected' : '' ?>><?= h($state) ?></option>
+        <?php endforeach; ?>
+      </select>
+    </label>
+    <label>Payment method (mock payment)
+      <select name="method" id="payment-method">
+        <?php foreach ($methods as $method): ?>
+          <option<?= $method === $values['method'] ? ' selected' : '' ?>><?= h($method) ?></option>
+        <?php endforeach; ?>
+      </select>
+    </label>
+  </div>
+
+  <div id="fpx-fields" class="form-stack" style="display: none;">
+    <label>Bank
+      <select name="bank" id="fpx-bank-select">
+        <?php foreach ($banks as $bank): ?>
+          <option<?= $bank === $values['bank'] ? ' selected' : '' ?>><?= h($bank) ?></option>
+        <?php endforeach; ?>
+      </select>
+    </label>
+  </div>
+
+  <div id="card-fields" class="form-stack" style="display: none;">
+    <label>Card Number
+      <input name="card_number" id="card-number" maxlength="19" placeholder="4111 1111 1111 1111" value="<?= h($values['card_number']) ?>">
+    </label>
+    <div class="two-col">
+      <label>Expiry (MM/YY)
+        <input name="card_expiry" id="card-expiry" maxlength="5" placeholder="08/28" value="<?= h($values['card_expiry']) ?>">
+      </label>
+      <label>CVV
+        <input name="card_cvv" id="card-cvv" maxlength="4" placeholder="123" value="<?= h($values['card_cvv']) ?>">
+      </label>
+    </div>
+  </div>
+
+  <div id="ewallet-fields" class="form-stack" style="display: none;">
+    <label>E-Wallet
+      <select name="ewallet" id="ewallet-select">
+        <?php foreach ($wallets as $wallet): ?>
+          <option<?= $wallet === $values['ewallet'] ? ' selected' : '' ?>><?= h($wallet) ?></option>
+        <?php endforeach; ?>
+      </select>
+    </label>
+  </div>
+
+  <div id="qr-fields" class="form-stack" style="display: none; text-align: center;">
+    <p class="muted-text">Scan the QR code below to complete your payment.</p>
+    <img src="assets/duitnow-qr.png" alt="DuitNow QR Payment" style="max-width: 180px; margin: 0 auto; border-radius: 8px;">
+  </div>
+
   <button class="primary" id="pay">Pay now</button>
 </form>
 </div>
@@ -299,6 +373,39 @@ if (!cart.length) {
 document.getElementById("total").textContent = "RM" + total.toFixed(2);
 document.getElementById("cart-data").value =
   JSON.stringify(cart.map(item => ({ id: item.id, qty: item.qty })));
+
+const methodSelect = document.getElementById("payment-method");
+const fpxFields = document.getElementById("fpx-fields");
+const cardFields = document.getElementById("card-fields");
+const ewalletFields = document.getElementById("ewallet-fields");
+const qrFields = document.getElementById("qr-fields");
+
+function toggleSection(el, show, requiredFields = []) {
+  el.style.display = show ? "" : "none";
+  requiredFields.forEach(input => {
+    input.disabled = !show;
+    input.required = show;
+  });
+}
+
+function updateMethodUI() {
+  const method = methodSelect.value;
+  toggleSection(fpxFields, method === "FPX Online Banking", [
+    document.getElementById("fpx-bank-select"),
+  ]);
+  toggleSection(cardFields, method === "Credit/Debit Card", [
+    document.getElementById("card-number"),
+    document.getElementById("card-expiry"),
+    document.getElementById("card-cvv"),
+  ]);
+  toggleSection(ewalletFields, method === "E-Wallet", [
+    document.getElementById("ewallet-select"),
+  ]);
+  toggleSection(qrFields, method === "DuitNow QR");
+}
+
+methodSelect.addEventListener("change", updateMethodUI);
+updateMethodUI();
 })();
 </script>
 <?php page_end();
