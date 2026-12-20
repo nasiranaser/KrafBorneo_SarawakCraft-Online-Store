@@ -355,7 +355,7 @@ function renderChrome() {
 <header><a class="brand" href="index.html"><img src="logo.svg" alt="KRAFBORNEO - Sarawak Crafts Online Store" width="300" height="74"></a>
 <nav aria-label="Main"><a href="index.html"${here === "index.html" ? ' aria-current="page"' : ""}>Shop</a>
 <a href="cart.html"${here === "cart.html" ? ' aria-current="page"' : ""}>Cart (<span id="count">0</span>)</a>
-<span id="account"><a href="login.php">Login</a><a href="register.php">Register</a></span></nav></header>
+<span id="account"><a href="login.html">Login</a><a href="register.html">Register</a></span></nav></header>
 <div class="stripe"></div>
 <section class="hero"><p class="tag">Heritage woven by hand, from the heart of Borneo.</p>
 <p>KRAFBORNEO is Sarawak's online craft store. We bring Pua Kumbu textiles, beadwork, wood carvings and pottery from local artisans to your door, so every purchase helps keep Borneo's living heritage alive.</p></section>`;
