@@ -1,6 +1,5 @@
-// true = sample data (GitHub Pages / static preview).
-// Set to false once deployed to your PHP + MySQL server.
-const DEMO = true;
+// true = sample data. Set to false once your PHP endpoints are ready.
+const DEMO = false;
 
 // ===== Helpers =====
 const $ = (id) => document.getElementById(id);
@@ -8,30 +7,7 @@ const money = (n) => "RM" + Number(n).toFixed(2);
 const el = (tag, text = "", cls = "") =>
   Object.assign(document.createElement(tag), { textContent: text, className: cls });
 
-const IMAGE_MAP = {
-  "Pua Kumbu Table Runner": "pua-kumbu-runner.jpg",
-  "Pua Kumbu Wall Hanging": "pua-kumbu-wall.jpg",
-  "Pua Kumbu Cushion Cover": "pua-kumbu-cushion.jpg",
-  "Pua Kumbu Small Textile": "pua-kumbu-small.jpg",
-  "Pua Kumbu Gift Set": "pua-kumbu-gift.jpg",
-  "Traditional Beaded Necklace": "bead-necklace.jpg",
-  "Beaded Bracelet": "bead-bracelet.jpg",
-  "Beaded Earrings": "bead-earrings.jpg",
-  "Beaded Keychain": "bead-keychain.jpg",
-  "Beaded Bag Decoration": "bead-bag-decoration.jpg",
-  "Wooden Tribal Mask": "wooden-mask.jpg",
-  "Hand-carved Wooden Bowl": "wooden-bowl.jpg",
-  "Wooden Orangutan Figure": "wooden-orangutan.jpg",
-  "Traditional Wooden Shield": "wooden-shield.jpg",
-  "Wooden Key Holder": "wooden-key-holder.jpg",
-  "Handmade Pottery Vase": "pottery-vase.jpg",
-  "Traditional Clay Pot": "clay-pot.jpg",
-  "Ceramic Souvenir Cup": "ceramic-cup.jpg",
-  "Decorative Pottery Bowl": "pottery-bowl.jpg",
-  "Mini Pottery Set": "mini-pottery-set.jpg",
-};
-
-// ===== Sample products (20 Sarawak crafts across 4 categories) =====
+// ===== Sample products =====
 const SAMPLE = [
   [
     "Pua Kumbu",
@@ -55,21 +31,10 @@ const SAMPLE = [
   ],
 ]
   .flatMap(([category, list, prefix]) =>
-    list
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean)
-      .map((s) => {
-        const [rawName, price, stock] = s.split(":");
-        const name = (prefix + rawName).trim();
-        return {
-          name,
-          category,
-          price: +price,
-          stock: +stock,
-          image: IMAGE_MAP[name],
-        };
-      }),
+    list.split(",").map((s) => {
+      const [name, price, stock] = s.split(":");
+      return { name: prefix + name, category, price: +price, stock: +stock };
+    }),
   )
   .map((p, i) => ({ id: i + 1, ...p }));
 
@@ -153,16 +118,9 @@ function productCard(p) {
   const card = el("article", "", "card"),
     photo = el("div", "", "photo"),
     img = el("img");
-  const slug = p.name
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
-  const file = (p.image || IMAGE_MAP[p.name] || `${slug}.jpg`).replace(/^images\//, "");
   img.alt = p.name;
-  img.loading = "lazy";
   img.onerror = () => photo.replaceChildren("Product photo");
-  img.src = "images/" + file;
+  img.src = "images/" + (p.image || p.name.toLowerCase().replaceAll(" ", "-") + ".jpg");
   photo.append(img);
   const button = el("button", p.stock > 0 ? "Add to cart" : "Out of stock", "primary");
   button.disabled = p.stock < 1;
@@ -256,7 +214,7 @@ function sampleStats() {
   const catVal = $("category")?.value || "";
   const orders = Array.from({ length: 36 }, (_, i) => ({
     date: `2026-${String(7 + (i % 6)).padStart(2, "0")}-10`,
-    p: SAMPLE[(i * 7) % SAMPLE.length],
+    p: SAMPLE[(i * 7) % 20],
     status: statuses[(i * 3) % 5],
   })).filter(
     (o) =>
@@ -272,7 +230,9 @@ function sampleStats() {
     byCategory: {},
     byStatus: {},
   };
-  const products = SAMPLE.filter((p) => !catVal || p.category === catVal);
+  const products = SAMPLE.filter(
+    (p) => !catVal || p.category === catVal,
+  );
   s.products = products.length;
   s.lowStock = products.filter((p) => p.stock <= 8);
   for (const o of orders.sort((a, b) => a.date.localeCompare(b.date))) {
@@ -324,26 +284,12 @@ async function loadStats() {
 }
 
 // ===== Session, shared header and footer =====
-const ENTITIES = {
-  "&": "&",
-  "<": "<",
-  ">": ">",
-  '"': """,
-  "'": "'",
-};
-const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ENTITIES[c]);
-
-const session = DEMO
-  ? Promise.resolve({ logged_in: false, csrf: "" })
-  : fetch("api/session.php", { headers: { Accept: "application/json" } })
-      .then((r) => r.json())
-      .catch(() => ({ logged_in: false, csrf: "" }));
-
-const STATES = [
-  "Johor", "Kedah", "Kelantan", "Melaka", "Negeri Sembilan", "Pahang",
-  "Penang", "Perak", "Perlis", "Sabah", "Sarawak", "Selangor",
-  "Terengganu", "Kuala Lumpur", "Labuan", "Putrajaya",
-];
+const esc = (s) =>
+  String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const session = fetch("api/session.php", { headers: { Accept: "application/json" } })
+  .then((r) => r.json())
+  .catch(() => ({ logged_in: false, csrf: "" }));
+const STATES = ["Johor","Kedah","Kelantan","Melaka","Negeri Sembilan","Pahang","Penang","Perak","Perlis","Sabah","Sarawak","Selangor","Terengganu","Kuala Lumpur","Labuan","Putrajaya"];
 const svg = (d) =>
   `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ICON = {
@@ -355,22 +301,6 @@ const ICON = {
   wa: '<path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/><path d="M9 9c0 3 3 6 6 6l1-1.5-2-1-1 .8c-1-.5-1.8-1.3-2.3-2.3l.8-1-1-2z"/>',
 };
 
-function notifyDemoAuth(e) {
-  if (!DEMO) return;
-  e.preventDefault();
-  alert("Login & Register require the live PHP + MySQL server. This GitHub Pages link is a static preview.");
-}
-
-document.addEventListener("click", (e) => {
-  if (!DEMO) return;
-  const link = e.target.closest(
-    'a[href$="login.php"], a[href$="register.php"], a[href$="logout.php"], a[href$="admin.php"]',
-  );
-  if (!link) return;
-  e.preventDefault();
-  alert("This page requires the PHP + MySQL backend. GitHub Pages is only a static preview.");
-});
-
 function renderChrome() {
   const here = location.pathname.split("/").pop() || "index.html";
   const hd = $("site-header");
@@ -379,12 +309,10 @@ function renderChrome() {
 <header><a class="brand" href="index.html"><img src="logo.svg" alt="KRAFBORNEO - Sarawak Crafts Online Store" width="300" height="74"></a>
 <nav aria-label="Main"><a href="index.html"${here === "index.html" ? ' aria-current="page"' : ""}>Shop</a>
 <a href="cart.html"${here === "cart.html" ? ' aria-current="page"' : ""}>Cart (<span id="count">0</span>)</a>
-<span id="account"><a href="login.php" id="login-link">Login</a><a href="register.php" id="register-link">Register</a></span></nav></header>
+<span id="account"><a href="login.php">Login</a><a href="register.php">Register</a></span></nav></header>
 <div class="stripe"></div>
 <section class="hero"><p class="tag">Heritage woven by hand, from the heart of Borneo.</p>
 <p>KRAFBORNEO is Sarawak's online craft store. We bring Pua Kumbu textiles, beadwork, wood carvings and pottery from local artisans to your door, so every purchase helps keep Borneo's living heritage alive.</p></section>`;
-    $("login-link")?.addEventListener("click", notifyDemoAuth);
-    $("register-link")?.addEventListener("click", notifyDemoAuth);
     saveCart();
   }
 
@@ -413,39 +341,26 @@ function renderChrome() {
 <label>Message<textarea name="message" required minlength="10" maxlength="1000" rows="4"></textarea></label>
 <button class="primary">Send inquiry</button></form>
 <p id="inq-msg" role="status"></p></section></div>
-<p class="copy">© 2026 KRAFBORNEO. Sarawak Crafts Online Store. Project 2 TMN3223.</p></footer>`;
-    const inq = $("inq");
-    if (inq) {
-      inq.onsubmit = async (e) => {
-        e.preventDefault();
-        const f = e.target,
-          m = $("inq-msg");
-        if (DEMO) {
-          if (m) m.textContent = "Inquiry demo mode: PHP backend is required to send messages.";
-          return;
-        }
-        const fd = new FormData(f);
-        fd.append("csrf", (await session).csrf || "");
-        if (m) m.textContent = "Sending...";
-        try {
-          const r = await fetch("api/inquiry.php", { method: "POST", body: fd });
-          const d = await r.json();
-          if (m) m.textContent = d.message || d.error || "Done.";
-          if (r.ok) f.reset();
-        } catch {
-          if (m) m.textContent = "Could not send your inquiry. Please try again.";
-        }
-      };
-    }
+<p class="copy">&copy; 2026 KRAFBORNEO. Sarawak Crafts Online Store. Project 2 TMN3223.</p></footer>`;
+    $("inq").onsubmit = async (e) => {
+      e.preventDefault();
+      const f = e.target, m = $("inq-msg"), fd = new FormData(f);
+      fd.append("csrf", (await session).csrf || "");
+      m.textContent = "Sending...";
+      try {
+        const r = await fetch("api/inquiry.php", { method: "POST", body: fd });
+        const d = await r.json();
+        m.textContent = d.message || d.error || "Done.";
+        if (r.ok) f.reset();
+      } catch {
+        m.textContent = "Could not send your inquiry. Please try again.";
+      }
+    };
   }
 }
 
 // ===== Login gate and cart helpers =====
 async function requireLogin(next) {
-  if (DEMO) {
-    alert("Checkout and cart actions require the live PHP + MySQL server.");
-    return false;
-  }
   const s = await session;
   if (!s.logged_in) {
     location.href = "login.php?need=1&next=" + encodeURIComponent(next);
@@ -459,7 +374,6 @@ async function requireLogin(next) {
   }
   return true;
 }
-
 function addToCart(p) {
   const item = cart.find((i) => i.id === p.id);
   if (!item) cart.push({ id: p.id, name: p.name, price: +p.price, stock: +p.stock, qty: 1 });
@@ -471,8 +385,7 @@ function addToCart(p) {
 async function openPay() {
   if (!cart.length) return;
   if (!(await requireLogin("cart.html"))) return;
-  const s = await session,
-    u = s.user || {};
+  const s = await session, u = s.user || {};
   $("pay")?.remove();
   const d = document.createElement("dialog");
   d.id = "pay";
@@ -523,51 +436,35 @@ async function openPay() {
   d.showModal();
 }
 
-window.addEventListener("error", (e) => {
-  const s = $("status");
-  if (s) s.textContent = `Script error: ${e.message} (line ${e.lineno})`;
-});
-
 // ===== Start the current page =====
 renderChrome();
 saveCart();
 const view = document.body.dataset.page;
 if (view === "shop") {
   let timer;
-  const filters = $("filters");
-  if (filters) {
-    filters.oninput = () => {
-      clearTimeout(timer);
-      timer = setTimeout(() => {
-        page = 1;
-        loadProducts();
-      }, 250);
-    };
-  }
-  const prevBtn = $("prev");
-  if (prevBtn) {
-    prevBtn.onclick = () => {
-      page--;
+  $("filters").oninput = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      page = 1;
       loadProducts();
-    };
-  }
-  const nextBtn = $("next");
-  if (nextBtn) {
-    nextBtn.onclick = () => {
-      page++;
-      loadProducts();
-    };
-  }
+    }, 250);
+  };
+  $("prev").onclick = () => {
+    page--;
+    loadProducts();
+  };
+  $("next").onclick = () => {
+    page++;
+    loadProducts();
+  };
   loadProducts();
 }
 if (view === "cart") {
   showCart();
-  const checkoutBtn = $("checkout");
-  if (checkoutBtn) checkoutBtn.onclick = openPay;
+  $("checkout").onclick = openPay;
   if (location.search.includes("pay=1")) openPay();
 }
 if (view === "admin") {
-  const filters = $("filters");
-  if (filters) filters.onchange = loadStats;
+  $("filters").onchange = loadStats;
   loadStats();
 }
