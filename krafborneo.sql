@@ -1,4 +1,5 @@
 -- KrafBorneo, Sarawak Craft Online Store
+-- WARNING: Fresh installations only. Running this file deletes existing store tables.
 -- MySQL 8.0.16+ | Run this script in phpMyAdmin or MySQL Workbench.
 -- IMPORTANT: Change the database name if your group uses a different name.
 
@@ -211,17 +212,17 @@ VALUES
 (4, 'Decorative Pottery Bowl', 'Handmade bowl for home decoration.', 70.00, 17, 'pottery-bowl.jpg', TRUE),
 (4, 'Mini Pottery Set', 'A set of small decorative handmade pottery pieces.', 110.00, 9, 'mini-pottery-set.jpg', TRUE);
 
--- ADDED SAMPLE ACCOUNTS: 3 admins and 4 members roles (update password_hash via PHP password_hash()).
+-- Seven demo accounts (3 admins, 4 members). Assign individual passwords before public use.
 INSERT INTO users
 (full_name, email, password_hash, phone, delivery_address, postcode, city, state, role)
 VALUES
-('Mcmannement Essau Backhem Anak Putra Ganti', 'mcmannement.102677@krafborneo.my', '$2y$10$REPLACE_WITH_REAL_BCRYPT_HASH_FROM_PHP_PASSWORD_HASH', '0123223123', 'No. 14, Lorong Stampin Barat 5', '93350', 'Kuching', 'Sarawak', 'admin'),
-('Nur Nasira Binti Naser', 'nasira.105685@krafborneo.my', '$2y$10$REPLACE_WITH_REAL_BCRYPT_HASH_FROM_PHP_PASSWORD_HASH', '0133223234', 'Lot 28, Jalan Datuk Mohd Musa', '94300', 'Kota Samarahan', 'Sarawak', 'admin'),
-('Mirza Syahmina Binti Mustafar', 'mirza.102686@krafborneo.my', '$2y$10$REPLACE_WITH_REAL_BCRYPT_HASH_FROM_PHP_PASSWORD_HASH', '0143223345', 'No. 9, Taman Desa Ilmu', '94300', 'Kota Samarahan', 'Sarawak', 'member'),
-('Mohammad Armin Bin Eramlee', 'armin.105054@krafborneo.my', '$2y$10$REPLACE_WITH_REAL_BCRYPT_HASH_FROM_PHP_PASSWORD_HASH', '0153223456', 'Lot 45, Jalan Tun Ahmad Zaidi', '93100', 'Kuching', 'Sarawak', 'member'),
-('Ell Ezzra binti Tazrin', 'ellezzra.103954@krafborneo.my', '$2y$10$REPLACE_WITH_REAL_BCRYPT_HASH_FROM_PHP_PASSWORD_HASH', '0163223567', 'No. 21, Lorong Stapok Utama', '93250', 'Kuching', 'Sarawak', 'member'),
-('Muhammad Asyraf bin Ismawi', 'asyraf.102726@krafborneo.my', '$2y$10$REPLACE_WITH_REAL_BCRYPT_HASH_FROM_PHP_PASSWORD_HASH', '0173223678', 'Lot 7, Jalan Serian Kuching', '94700', 'Serian', 'Sarawak', 'member'),
-('Mohamad Irman bin Bally', 'irman.105019@krafborneo.my', '$2y$10$REPLACE_WITH_REAL_BCRYPT_HASH_FROM_PHP_PASSWORD_HASH', '0113223321', 'No. 33, Jalan Pujut 7', '98000', 'Miri', 'Sarawak', 'admin');
+('Mcmannement Essau Backhem Anak Putra Ganti', 'mcmannement.102677@krafborneo.my', '$2y$12$6Z3wXKRVia4qeLbV6UR8MeTZBysSl3a40Yh/4WNlMYY3zKruJjxjG', '0123223123', 'No. 14, Lorong Stampin Barat 5', '93350', 'Kuching', 'Sarawak', 'admin'),
+('Nur Nasira Binti Naser', 'nasira.105685@krafborneo.my', '$2y$12$UC7O5HpkWOPGbSZtp/00d.iWNDdW4vTc/fETCLSmDEosew3ibC.ei', '0133223234', 'Lot 28, Jalan Datuk Mohd Musa', '94300', 'Kota Samarahan', 'Sarawak', 'admin'),
+('Mirza Syahmina Binti Mustafar', 'mirza.102686@krafborneo.my', '$2y$12$W.CbkgucCrdIohRnUSOckuxi8l6wSEB0DMvT7f5wuKZOi8MqtImcy', '0143223345', 'No. 9, Taman Desa Ilmu', '94300', 'Kota Samarahan', 'Sarawak', 'member'),
+('Mohammad Armin Bin Eramlee', 'armin.105054@krafborneo.my', '$2y$12$l.A8Fzd3Z5azG.9jIBc3d.DS9TCZTA4LSdF9S.NaQRJ0DOnlsv2ly', '0153223456', 'Lot 45, Jalan Tun Ahmad Zaidi', '93100', 'Kuching', 'Sarawak', 'member'),
+('Ell Ezzra binti Tazrin', 'ellezzra.103954@krafborneo.my', '$2y$12$0puXA5VGfARCwE1P7XR3Gu.PQNjyV216ElROYfyQ0vgmljs7zzWCa', '0163223567', 'No. 21, Lorong Stapok Utama', '93250', 'Kuching', 'Sarawak', 'member'),
+('Muhammad Asyraf bin Ismawi', 'asyraf.102726@krafborneo.my', '$2y$12$tjobs3K4Zud4BjAR0nSaf.GYRYdArTiu5ghHNyZQ3XWG5xya51xCG', '0173223678', 'Lot 7, Jalan Serian Kuching', '94700', 'Serian', 'Sarawak', 'member'),
+('Mohamad Irman bin Bally', 'irman.105019@krafborneo.my', '$2y$12$77aAfs0H.mckfYRlPAhux.oBW8BITlV7V1D5g3f5VrHjP.eMTh9Ym', '0113223321', 'No. 33, Jalan Pujut 7', '98000', 'Miri', 'Sarawak', 'admin');
 
 -- Optional verification queries
 SELECT * FROM categories;
