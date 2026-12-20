@@ -324,8 +324,14 @@ async function loadStats() {
 }
 
 // ===== Session, shared header and footer =====
-const esc = (s) =>
-  String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&", "<": "<", ">": ">", '"': """, "'": "'" })[c]);
+const ENTITIES = {
+  "&": "&",
+  "<": "<",
+  ">": ">",
+  '"': """,
+  "'": "'",
+};
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ENTITIES[c]);
 
 const session = DEMO
   ? Promise.resolve({ logged_in: false, csrf: "" })
@@ -333,7 +339,11 @@ const session = DEMO
       .then((r) => r.json())
       .catch(() => ({ logged_in: false, csrf: "" }));
 
-const STATES = ["Johor","Kedah","Kelantan","Melaka","Negeri Sembilan","Pahang","Penang","Perak","Perlis","Sabah","Sarawak","Selangor","Terengganu","Kuala Lumpur","Labuan","Putrajaya"];
+const STATES = [
+  "Johor", "Kedah", "Kelantan", "Melaka", "Negeri Sembilan", "Pahang",
+  "Penang", "Perak", "Perlis", "Sabah", "Sarawak", "Selangor",
+  "Terengganu", "Kuala Lumpur", "Labuan", "Putrajaya",
+];
 const svg = (d) =>
   `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ICON = {
@@ -512,6 +522,11 @@ async function openPay() {
   };
   d.showModal();
 }
+
+window.addEventListener("error", (e) => {
+  const s = $("status");
+  if (s) s.textContent = `Script error: ${e.message} (line ${e.lineno})`;
+});
 
 // ===== Start the current page =====
 renderChrome();
