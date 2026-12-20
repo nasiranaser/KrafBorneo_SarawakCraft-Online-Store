@@ -38,6 +38,35 @@ const SAMPLE = [
     }),
   )
   .map((p, i) => ({ id: i + 1, ...p }));
+const productImages = [
+  "pua-kumbu-runner.jpg",
+  "pua-kumbu-wall.jpg",
+  "pua-kumbu-cushion.jpg",
+  "pua-kumbu-small.jpg",
+  "pua-kumbu-gift.jpg",
+
+  "bead-necklace.jpg",
+  "bead-bracelet.jpg",
+  "bead-earrings.jpg",
+  "bead-keychain.jpg",
+  "bead-bag-decoration.jpg",
+
+  "wooden-mask.jpg",
+  "wooden-bowl.jpg",
+  "wooden-orangutan.jpg",
+  "wooden-shield.jpg",
+  "wooden-key-holder.jpg",
+
+  "pottery-vase.jpg",
+  "clay-pot.jpg",
+  "ceramic-cup.jpg",
+  "pottery-bowl.jpg",
+  "mini-pottery-set.jpg"
+];
+
+SAMPLE.forEach((product, index) => {
+  product.image = productImages[index];
+});
 
 // ===== API requests =====
 async function getJSON(url, signal) {
