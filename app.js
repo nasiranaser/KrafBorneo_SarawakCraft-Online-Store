@@ -1,5 +1,4 @@
-// true = sample data. Set to false once your PHP endpoints are ready.
-// const DEMO = false;
+// GitHub Pages can only run the browser demo. The PHP site keeps its own sessions.
 const DEMO = window.location.hostname.endsWith(".github.io");
 
 // ===== Helpers =====
@@ -77,13 +76,23 @@ async function getJSON(url, signal) {
 
 // ===== Cart storage =====
 // The cart keeps a copy for display only. The server must recheck price and stock.
+const cartKey = DEMO ? "krafborneo.demo.cart" : "cart";
 let cart = [];
 try {
-  cart = JSON.parse(localStorage.getItem("cart")) || [];
+  const saved = JSON.parse(localStorage.getItem(cartKey));
+  if (Array.isArray(saved)) cart = saved;
 } catch {}
+if (DEMO) {
+  // Use the current sample prices and stock, even after a catalogue update.
+  cart = cart.flatMap((item) => {
+    const product = SAMPLE.find((p) => p.id === item?.id);
+    if (!product || !product.stock || !Number.isInteger(item.qty) || item.qty < 1) return [];
+    return [{ ...product, qty: Math.min(item.qty, product.stock) }];
+  });
+}
 function saveCart() {
   try {
-    localStorage.setItem("cart", JSON.stringify(cart));
+    localStorage.setItem(cartKey, JSON.stringify(cart));
   } catch {}
   const countEl = $("count");
   if (countEl) {
@@ -157,13 +166,13 @@ function productCard(p) {
   const buy = el("button", "Buy now");
   buy.disabled = p.stock < 1;
   button.onclick = async () => {
-    if (!(await requireLogin("index.html"))) return;
-    addToCart(p);
+    if (!DEMO && !(await requireLogin("index.html"))) return;
+    if (!addToCart(p)) return;
     if ($("status")) $("status").textContent = p.name + " is in your cart.";
   };
   buy.onclick = async () => {
-    if (!(await requireLogin("cart.html"))) return;
-    addToCart(p);
+    if (!DEMO && !(await requireLogin("cart.html"))) return;
+    if (!addToCart(p)) return;
     location.href = "cart.html?pay=1";
   };
   const actions = el("div", "", "actions");
@@ -191,8 +200,9 @@ function showCart() {
       });
       qty.onchange = () => {
         item.qty = Math.min(item.stock, Math.max(1, Math.floor(+qty.value) || 1));
+        qty.value = item.qty;
         saveCart();
-        showCart();
+        updateCartTotal();
       };
       remove.onclick = () => {
         cart = cart.filter((i) => i !== item);
@@ -206,7 +216,11 @@ function showCart() {
   if (!cart.length) {
     cartEl.textContent = "Your cart is empty. Add something from the shop.";
   }
-  totalEl.textContent = money(cart.reduce((n, i) => n + i.price * i.qty, 0));
+  updateCartTotal();
+}
+function updateCartTotal() {
+  $("total").textContent = money(cart.reduce((n, i) => n + i.price * i.qty, 0));
+  if ($("checkout")) $("checkout").disabled = cart.length === 0;
 }
 
 // ===== Admin dashboard =====
@@ -332,9 +346,11 @@ async function loadStats() {
 // ===== Session, shared header and footer =====
 const esc = (s) =>
   String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-const session = fetch("api/session.php", { headers: { Accept: "application/json" } })
-  .then((r) => r.json())
-  .catch(() => ({ logged_in: false, csrf: "" }));
+const session = DEMO
+  ? Promise.resolve({ logged_in: false })
+  : fetch("api/session.php", { headers: { Accept: "application/json" } })
+      .then((r) => r.json())
+      .catch(() => ({ logged_in: false, csrf: "" }));
 const STATES = ["Johor","Kedah","Kelantan","Melaka","Negeri Sembilan","Pahang","Penang","Perak","Perlis","Sabah","Sarawak","Selangor","Terengganu","Kuala Lumpur","Labuan","Putrajaya"];
 const svg = (d) =>
   `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -355,7 +371,7 @@ function renderChrome() {
 <header><a class="brand" href="index.html"><img src="logo.svg" alt="KRAFBORNEO - Sarawak Crafts Online Store" width="300" height="74"></a>
 <nav aria-label="Main"><a href="index.html"${here === "index.html" ? ' aria-current="page"' : ""}>Shop</a>
 <a href="cart.html"${here === "cart.html" ? ' aria-current="page"' : ""}>Cart (<span id="count">0</span>)</a>
-<span id="account"><a href="login.html">Login</a><a href="register.html">Register</a></span></nav></header>
+<span id="account">${DEMO ? "Guest demo" : '<a href="login.php">Login</a><a href="register.php">Register</a>'}</span></nav></header>
 <div class="stripe"></div>
 <section class="hero"><p class="tag">Heritage woven by hand, from the heart of Borneo.</p>
 <p>KRAFBORNEO is Sarawak's online craft store. We bring Pua Kumbu textiles, beadwork, wood carvings and pottery from local artisans to your door, so every purchase helps keep Borneo's living heritage alive.</p></section>`;
@@ -388,6 +404,15 @@ function renderChrome() {
 <button class="primary">Send inquiry</button></form>
 <p id="inq-msg" role="status"></p></section></div>
 <p class="copy">&copy; 2026 KRAFBORNEO. Sarawak Crafts Online Store. Project 2 TMN3223.</p></footer>`;
+    if (DEMO) {
+      // The static site cannot send an inquiry or accept personal information.
+      const info = $("inq").parentElement;
+      info.replaceChildren(
+        el("h2", "About this demo"),
+        el("p", "Try the cart and preview checkout as a guest. Your cart stays in this browser. Accounts, messages and real orders are unavailable here.")
+      );
+      return;
+    }
     $("inq").onsubmit = async (e) => {
       e.preventDefault();
       const f = e.target, m = $("inq-msg"), fd = new FormData(f);
@@ -418,12 +443,49 @@ function addToCart(p) {
   const item = cart.find((i) => i.id === p.id);
   if (!item) cart.push({ id: p.id, name: p.name, price: +p.price, stock: +p.stock, qty: 1 });
   else if (item.qty < p.stock) item.qty++;
+  else {
+    if ($("status")) $("status").textContent = "Your cart already contains all available stock for " + p.name + ".";
+    return false;
+  }
   saveCart();
+  return true;
+}
+
+// GitHub Pages only. Never request card details or submit a PHP payment form.
+function previewCheckout() {
+  const d = document.createElement("dialog");
+  const title = el("h2", "Checkout preview");
+  title.id = "preview-title";
+  d.setAttribute("aria-labelledby", title.id);
+  d.append(title, el("p", "Sample order only. No payment or order will be sent.", "notice"));
+  for (const item of cart) {
+    const row = el("div", "", "row");
+    row.append(el("b", item.name), el("span", item.qty + " × " + money(item.price)));
+    d.append(row);
+  }
+  const total = money(cart.reduce((sum, item) => sum + item.price * item.qty, 0));
+  const buttons = el("div", "", "actions");
+  const cancel = el("button", "Back to cart");
+  const confirm = el("button", "Finish demo order", "primary");
+  cancel.onclick = () => d.close();
+  confirm.onclick = () => {
+    cart = [];
+    saveCart();
+    showCart();
+    $("status").textContent = "Demo complete. Sample total " + total + ". No order was sent or payment taken.";
+    d.close();
+  };
+  buttons.append(cancel, confirm);
+  d.append(el("p", "Total " + total, "total"), buttons);
+  d.onclose = () => d.remove();
+  document.body.append(d);
+  d.showModal();
 }
 
 // ===== Payment pop-up (mock payment) =====
 async function openPay() {
   if (!cart.length) return;
+  if (DEMO) return previewCheckout();
   if (!(await requireLogin("cart.html"))) return;
   const s = await session, u = s.user || {};
   $("pay")?.remove();
@@ -480,6 +542,11 @@ async function openPay() {
   d.showModal();
 }
 
+// Refresh the badge and rows when the browser restores an older cart page.
+window.addEventListener("pageshow", (e) => {
+  if (DEMO && e.persisted) location.reload();
+});
+
 // ===== Start the current page =====
 renderChrome();
 saveCart();
@@ -505,8 +572,16 @@ if (view === "shop") {
 }
 if (view === "cart") {
   showCart();
-  $("checkout").onclick = openPay;
-  if (location.search.includes("pay=1")) openPay();
+  const checkout = $("checkout");
+  checkout.removeAttribute("onclick");
+  checkout.onclick = openPay;
+  if (DEMO) checkout.textContent = "Preview checkout";
+  const url = new URL(location.href);
+  if (url.searchParams.get("pay") === "1") {
+    url.searchParams.delete("pay");
+    history.replaceState(null, "", url);
+    openPay();
+  }
 }
 if (view === "admin") {
   $("filters").onchange = loadStats;
