@@ -1,5 +1,5 @@
 // true = sample data. Set to false once your PHP endpoints are ready.
-const DEMO = false;
+const DEMO = true;
 
 // ===== Helpers =====
 const $ = (id) => document.getElementById(id);
