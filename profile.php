@@ -83,7 +83,7 @@ page_start('My Profile');
     <p role="status" class="notice"><strong>Your profile and default delivery address have been updated.</strong></p>
   <?php endif; ?>
   <?php show_errors($errors); ?>
-  <form method="post" action="profile.php" class="form-stack">
+  <form method="post" action="profile.php" class="form-stack" data-validate novalidate>
     <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
     <label>Full name
       <input name="full_name" required minlength="3" maxlength="100" pattern="[\p{L} '\-.@\/]+" value="<?= h($v['full_name']) ?>">
@@ -112,4 +112,5 @@ page_start('My Profile');
     <button class="primary">Save Profile Changes</button>
   </form>
 </div>
+<script src="validate.js"></script>
 <?php page_end();
