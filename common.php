@@ -1,4 +1,3 @@
-```php
 <?php
 // common.php: shared by register.php, login.php and logout.php.
 declare(strict_types=1);
@@ -124,7 +123,3 @@ function rm(float $amount): string
 
 require __DIR__ . '/rules.php';
 require __DIR__ . '/mailer.php';
-```
-
-
----
