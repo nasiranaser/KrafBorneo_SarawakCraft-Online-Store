@@ -1,0 +1,22 @@
+```apache
+# KRAFBORNEO - Apache settings (InfinityFree and most PHP hosts)
+
+# 1. Always use HTTPS (rubric A5: secure site)
+RewriteEngine On
+RewriteCond %{HTTPS} off
+RewriteCond %{HTTP:X-Forwarded-Proto} !https
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+# 2. No folder listings
+Options -Indexes
+DirectoryIndex index.html index.php
+
+# 3. Never serve private files (config, SQL, logs, docs, tests)
+<FilesMatch "^(config\.local\.php|config\.local\.sample\.php|db\.php|rules\.php|mailer\.php|common\.php)$">
+    Require all denied
+</FilesMatch>
+<FilesMatch "\.(sql|log|md|sh|bak|ini)$">
+    Require all denied
+</FilesMatch>
+RedirectMatch 404 ^/(?:.*/)?(db|docs|tests|\.git)(/|$)
+```
