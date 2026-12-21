@@ -3,17 +3,7 @@
 declare(strict_types=1);
 require __DIR__ . '/common.php';
 
-if (empty($_SESSION['user_id'])) {
-    header('Location: login.php');
-    exit;
-}
-if (($_SESSION['role'] ?? '') !== 'admin') {
-    http_response_code(403);
-    page_start('Not allowed');
-    echo '<h1>Not allowed</h1><p>This page is for administrators only.</p>';
-    page_end();
-    exit;
-}
+require_admin_page();   // role checked on the server (see common.php)
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -27,11 +17,15 @@ if (($_SESSION['role'] ?? '') !== 'admin') {
 <div id="site-header"></div>
 <main id="main">
   <h1>Dashboard</h1>
+  <p><a class="button" href="admin-manage.php">Manage products, orders, members &amp; reports</a></p>
   <p id="status" role="status"></p>
   <div class="filters" id="filters">
     <label>From <input id="from" type="date"></label>
     <label>To <input id="to" type="date"></label>
-    <select id="category" aria-label="Category"><option value="">All categories</option><option>Pua Kumbu</option><option>Beadwork</option><option>Wood Carvings</option><option>Pottery</option></select>
+    <select id="category" aria-label="Category"><option value="">All categories</option>
+<?php foreach ($pdo->query('SELECT category_name FROM categories ORDER BY category_name') as $c): ?><option><?= h($c['category_name']) ?></option><?php endforeach; ?></select>
+    <select id="order-status" aria-label="Order status"><option value="">Paid orders</option>
+<?php foreach (array_keys(ORDER_TRANSITIONS) as $st): ?><option><?= h($st) ?></option><?php endforeach; ?></select>
   </div>
   <div class="stats" id="stats"></div>
   <div class="panels">
@@ -42,7 +36,7 @@ if (($_SESSION['role'] ?? '') !== 'admin') {
   </div>
 </main>
 <div id="site-footer"></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="assets/chart.umd.min.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
