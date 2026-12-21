@@ -72,7 +72,10 @@ if (isset($_GET['receipt'])) {
             . (int) $line['quantity'] . ' x RM' . h($line['unit_price'])
             . '</span><span><strong>RM' . h($line['subtotal']) . '</strong></span></div>';
     }
+    echo '<p class="row"><span>Subtotal</span><span>RM' . h($order['subtotal']) . '</span></p>';
+    echo '<p class="row"><span>Shipping</span><span>RM' . h($order['shipping_fee']) . '</span></p>';
     echo '<p class="total">Total Paid <strong>RM' . h($order['total_amount']) . '</strong></p>';
+    echo '<p class="muted-text">A copy of this receipt was emailed to ' . h($user['email']) . '. <button type="button" class="button" onclick="window.print()">Print receipt</button></p>';
     echo '<p><strong>Buyer:</strong> ' . h($user['full_name']) . ' (' . h($user['phone']) . ', ' . h($user['email']) . ')</p>';
     echo '<p><strong>Delivery Address:</strong> ' . h($order['delivery_address']) . ', ' . h($order['postcode'])
         . ' ' . h($order['city']) . ', ' . h($order['state']) . '</p>';
@@ -161,7 +164,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
     }
-    ksort($wanted);
+    ksort($wanted);   // lock products in id order, so two checkouts never deadlock
     if (!$wanted) {
         $errors[] = 'Your cart is empty.';
     }
@@ -192,11 +195,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $totalCents += $priceCents * $qty;
             }
 
+            // BR1: minimum order value (checked with the prices read from the database).
+            if ($totalCents < (int) round(BR1_MIN_ORDER * 100)) {
+                throw new CheckoutError('The minimum order is ' . money((int) round(BR1_MIN_ORDER * 100)) . ' before shipping.');
+            }
+            // BR2: shipping fee by state, free from RM300.
+            $shippingCents = (int) round(shipping_fee($values['state'], $totalCents / 100) * 100);
+            $subtotalCents = $totalCents;
+            $totalCents = $subtotalCents + $shippingCents;
+
             $pdo->prepare(
-                'INSERT INTO orders (user_id, total_amount, status, delivery_address, postcode, city, state)
-                 VALUES (?, ?, ?, ?, ?, ?, ?)'
+                'INSERT INTO orders (user_id, subtotal, shipping_fee, total_amount, status, delivery_address, postcode, city, state)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
             )->execute([
-                $userId, $totalCents / 100, 'Pending Payment',
+                $userId, $subtotalCents / 100, $shippingCents / 100, $totalCents / 100, 'Pending Payment',
                 $values['address'], $values['postcode'], $values['city'], $values['state'],
             ]);
             $orderId = (int) $pdo->lastInsertId();
@@ -238,6 +250,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $pdo->rollBack();
             }
             $errors[] = $e->getMessage();
+            // A declined payment is still recorded as a Failed order (stock is NOT used),
+            // so the member and the admin can see the failed attempt.
+            if ($values['method'] === 'Test: failed payment' && !empty($lines)) {
+                try {
+                    $pdo->beginTransaction();
+                    $sub = array_sum(array_map(fn($l) => $l['cents'] * $l['qty'], $lines));
+                    $ship = (int) round(shipping_fee($values['state'], $sub / 100) * 100);
+                    $pdo->prepare(
+                        'INSERT INTO orders (user_id, subtotal, shipping_fee, total_amount, status, delivery_address, postcode, city, state)
+                         VALUES (?, ?, ?, ?, \'Failed\', ?, ?, ?, ?)'
+                    )->execute([$userId, $sub / 100, $ship / 100, ($sub + $ship) / 100,
+                        $values['address'], $values['postcode'], $values['city'], $values['state']]);
+                    $failedId = (int) $pdo->lastInsertId();
+                    $item = $pdo->prepare('INSERT INTO order_items (order_id, product_id, quantity, unit_price, subtotal) VALUES (?, ?, ?, ?, ?)');
+                    foreach ($lines as $l) {
+                        $item->execute([$failedId, $l['id'], $l['qty'], $l['cents'] / 100, $l['cents'] * $l['qty'] / 100]);
+                    }
+                    $pdo->prepare('INSERT INTO payments (order_id, amount, payment_method, payment_status, transaction_reference) VALUES (?, ?, ?, \'Failed\', ?)')
+                        ->execute([$failedId, ($sub + $ship) / 100, $values['method'], 'KB-' . strtoupper(bin2hex(random_bytes(6)))]);
+                    $pdo->commit();
+                } catch (Throwable $ignored) {
+                    if ($pdo->inTransaction()) {
+                        $pdo->rollBack();
+                    }
+                    error_log('Could not record failed order: ' . $ignored->getMessage());
+                }
+            }
         } catch (Throwable $e) {
             if ($pdo->inTransaction()) {
                 $pdo->rollBack();
@@ -248,13 +287,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     if (!$errors) {
-        @mail(
-            $user['email'],
-            'Your KRAF BORNEO receipt, order #' . $orderId,
-            'Hi ' . $user['full_name'] . ", thank you for your order.\n"
-                . 'Order #' . $orderId . ' total: ' . money($totalCents) . "\n"
-                . 'View your receipt after logging in.',
-            'From: no-reply@krafborneo.local'
+        // Receipt email (saved in email_log and sent if the host allows email).
+        $lineText = '';
+        foreach ($lines as $l) {
+            $nm = $pdo->prepare('SELECT product_name FROM products WHERE product_id = ?');
+            $nm->execute([$l['id']]);
+            $lineText .= '  ' . $nm->fetchColumn() . ' x ' . $l['qty'] . ' = ' . money($l['cents'] * $l['qty']) . "\n";
+        }
+        send_email(
+            $pdo, $userId, $orderId, (string) $user['email'],
+            'Your KRAFBORNEO receipt, order #' . $orderId,
+            'Hi ' . $user['full_name'] . ", thank you for your order.\n\n"
+                . 'Order #' . $orderId . ' (' . $values['method'] . ")\n" . $lineText
+                . 'Subtotal: ' . money($subtotalCents) . "\n"
+                . 'Shipping: ' . money($shippingCents) . "\n"
+                . 'Total paid: ' . money($totalCents) . "\n\n"
+                . 'Deliver to: ' . $values['address'] . ', ' . $values['postcode'] . ' ' . $values['city'] . ', ' . $values['state'] . "\n\n"
+                . "View your receipt any time under My Orders.\n\nKRAFBORNEO"
         );
         $_SESSION['csrf'] = bin2hex(random_bytes(32));
         header('Location: checkout.php?receipt=' . $orderId);
@@ -268,7 +317,8 @@ show_errors($errors);
 ?>
 <div id="summary"></div>
 <p class="total">Total <strong id="total">RM0.00</strong></p>
-<p class="muted-text">Prices are checked again on the server when you pay.</p>
+<p class="muted-text">Prices and stock are checked again on the server when you pay.
+  Shipping: RM8 Sarawak, RM12 Sabah/Labuan, RM15 other states; free from RM300. Minimum order RM20.</p>
 
 <form method="post" action="checkout.php" class="form-stack">
   <input type="hidden" name="csrf" value="<?= h($token) ?>">

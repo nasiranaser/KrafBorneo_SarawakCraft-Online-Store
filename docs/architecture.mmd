@@ -1,0 +1,20 @@
+flowchart TB
+    subgraph B["Browser"]
+      H["index.html, cart.html<br/>style.css"]
+      J["app.js (fetch / JSON)<br/>validate.js<br/>Chart.js 4.4.7 (local)"]
+    end
+    subgraph S["PHP host over HTTPS (InfinityFree)"]
+      HT[".htaccess<br/>HTTPS redirect, blocks private files"]
+      P["Pages: login, register, profile,<br/>product, checkout, orders,<br/>admin, admin-manage"]
+      A["JSON APIs: api/products, api/session,<br/>api/stats, api/admin, api/inquiry"]
+      C["common.php: session, CSRF, headers<br/>rules.php: business rules, order states<br/>admin_lib.php, mailer.php"]
+      D["db.php: PDO prepared statements<br/>config.local.php (server only)"]
+    end
+    M[("MySQL: 12 InnoDB tables")]
+    H -- "form POST + CSRF" --> P
+    J -- "fetch()" --> A
+    A -- "JSON" --> J
+    HT --> P
+    P --> C
+    A --> C
+    C --> D --> M

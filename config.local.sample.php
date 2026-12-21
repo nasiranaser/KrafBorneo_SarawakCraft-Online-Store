@@ -1,4 +1,3 @@
-```php
 <?php
 // Copy this file to config.local.php ON THE SERVER and fill in your own values.
 // config.local.php is in .gitignore: never commit real passwords.
@@ -20,4 +19,3 @@ return [
     // Redirect http:// to https:// (turn off only on localhost).
     'force_https' => true,
 ];
-```

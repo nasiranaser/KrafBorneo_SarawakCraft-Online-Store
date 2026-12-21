@@ -1,0 +1,83 @@
+erDiagram
+    USERS ||--o{ ORDERS : places
+    USERS |o--o{ CARTS : owns
+    CARTS ||--o{ CART_ITEMS : contains
+    PRODUCTS ||--o{ CART_ITEMS : "is in"
+    CATEGORIES ||--o{ PRODUCTS : groups
+    ORDERS ||--|{ ORDER_ITEMS : contains
+    PRODUCTS ||--o{ ORDER_ITEMS : "sold as"
+    ORDERS ||--o{ PAYMENTS : "paid by"
+    USERS ||--o{ AUDIT_LOGS : "admin performs"
+    USERS |o--o{ INQUIRIES : sends
+    USERS ||--o{ EMAIL_LOG : receives
+    ORDERS |o--o{ EMAIL_LOG : about
+
+    USERS { int user_id PK
+        varchar full_name
+        varchar email UK
+        varchar password_hash
+        varchar phone
+        varchar delivery_address
+        char postcode
+        varchar city
+        varchar state
+        enum role }
+    CATEGORIES { int category_id PK
+        varchar category_name UK
+        text description }
+    PRODUCTS { int product_id PK
+        int category_id FK
+        varchar product_name "UK with category"
+        varchar description
+        decimal price
+        int stock
+        varchar image
+        boolean availability }
+    CARTS { int cart_id PK
+        int user_id FK
+        varchar session_id }
+    CART_ITEMS { int cart_item_id PK
+        int cart_id FK
+        int product_id FK
+        int quantity }
+    ORDERS { int order_id PK
+        int user_id FK
+        timestamp order_date
+        decimal subtotal
+        decimal shipping_fee
+        decimal total_amount
+        enum status
+        varchar delivery_address
+        char postcode
+        varchar city
+        varchar state }
+    ORDER_ITEMS { int order_item_id PK
+        int order_id FK
+        int product_id FK
+        int quantity
+        decimal unit_price "price at purchase"
+        decimal subtotal }
+    PAYMENTS { int payment_id PK
+        int order_id FK
+        decimal amount
+        varchar payment_method
+        enum payment_status
+        varchar transaction_reference UK }
+    AUDIT_LOGS { int log_id PK
+        int admin_id FK
+        varchar action
+        text details }
+    INQUIRIES { int inquiry_id PK
+        int user_id FK
+        varchar name
+        varchar email
+        text message }
+    LOGIN_ATTEMPTS { int attempt_id PK
+        varchar email
+        boolean success }
+    EMAIL_LOG { int email_id PK
+        int user_id FK
+        int order_id FK
+        varchar subject
+        text body
+        enum status }

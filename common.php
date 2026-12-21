@@ -123,3 +123,4 @@ function rm(float $amount): string
 
 require __DIR__ . '/rules.php';
 require __DIR__ . '/mailer.php';
+

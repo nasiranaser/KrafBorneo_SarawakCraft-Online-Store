@@ -1,4 +1,3 @@
-```php
 <?php
 // db.php: one PDO connection for the whole site.
 // The real database name, user and password live in config.local.php on the server.
@@ -36,4 +35,3 @@ try {
     http_response_code(503);
     exit('The store is temporarily unavailable. Please try again later.');
 }
-```

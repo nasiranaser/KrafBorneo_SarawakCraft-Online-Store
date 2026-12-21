@@ -2,6 +2,7 @@
 // api/admin.php: admin management actions for members, catalog, and orders.
 declare(strict_types=1);
 require __DIR__ . '/../common.php';
+require __DIR__ . '/../admin_lib.php';
 header('Content-Type: application/json; charset=utf-8');
 
 if (empty($_SESSION['user_id']) || ($_SESSION['role'] ?? '') !== 'admin') {
@@ -13,7 +14,7 @@ if (empty($_SESSION['user_id']) || ($_SESSION['role'] ?? '') !== 'admin') {
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     $q = trim((string) ($_GET['member_q'] ?? ''));
     if ($q !== '') {
-        $like = '%' . $q . '%';
+        $like = '%' . addcslashes($q, '%_\\') . '%';
         $mStmt = $pdo->prepare(
             "SELECT user_id, full_name, email, phone, city, state, role
              FROM users
@@ -56,41 +57,41 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     try {
         if ($action === 'add_category') {
             $name = trim((string) ($_POST['category_name'] ?? ''));
-            if ($name === '' || mb_strlen($name) > 80) {
+            if (mb_strlen($name) < 3 || mb_strlen($name) > 100) {
                 http_response_code(422);
-                echo json_encode(['error' => 'Invalid category name']);
+                echo json_encode(['error' => 'Category name must be 3 to 100 characters.']);
                 exit;
             }
             $pdo->prepare('INSERT INTO categories (category_name) VALUES (?)')->execute([$name]);
+            audit($pdo, 'ADD_CATEGORY', $name);
             echo json_encode(['ok' => true, 'message' => 'Category saved']);
             exit;
         }
 
         if ($action === 'save_product') {
             $productId = filter_var($_POST['product_id'] ?? null, FILTER_VALIDATE_INT) ?: 0;
-            $name = trim((string) ($_POST['product_name'] ?? ''));
-            $categoryId = filter_var($_POST['category_id'] ?? null, FILTER_VALIDATE_INT) ?: 0;
-            $price = filter_var($_POST['price'] ?? null, FILTER_VALIDATE_FLOAT);
-            $stock = filter_var($_POST['stock'] ?? null, FILTER_VALIDATE_INT);
-            $avail = !empty($_POST['availability']) ? 1 : 0;
-
-            if ($name === '' || $categoryId < 1 || $price === false || $price < 0 || $stock === false || $stock < 0) {
+            $in = [
+                'product_name' => trim((string) ($_POST['product_name'] ?? '')),
+                'category_id' => (string) ($_POST['category_id'] ?? ''),
+                'description' => trim((string) ($_POST['description'] ?? '')),
+                'price' => trim((string) ($_POST['price'] ?? '')),
+                'stock' => trim((string) ($_POST['stock'] ?? '')),
+                'availability' => !empty($_POST['availability']) ? 1 : 0,
+            ];
+            $errors = validate_product($pdo, $in, $productId);
+            $image = null;
+            if (!$errors && ($productId === 0 || !empty($_FILES['image']['name']))) {
+                [$image, $imgError] = store_product_image($_FILES['image'] ?? []);
+                if ($imgError) {
+                    $errors[] = $imgError;
+                }
+            }
+            if ($errors) {
                 http_response_code(422);
-                echo json_encode(['error' => 'Check product name, category, price, and stock']);
+                echo json_encode(['error' => implode(' ', $errors)]);
                 exit;
             }
-
-            if ($productId > 0) {
-                $pdo->prepare(
-                    'UPDATE products SET product_name = ?, category_id = ?, price = ?, stock = ?, availability = ?
-                     WHERE product_id = ?'
-                )->execute([$name, $categoryId, $price, $stock, $avail, $productId]);
-            } else {
-                $pdo->prepare(
-                    'INSERT INTO products (product_name, category_id, price, stock, availability)
-                     VALUES (?, ?, ?, ?, ?)'
-                )->execute([$name, $categoryId, $price, $stock, $avail]);
-            }
+            save_product($pdo, $productId, $in, $image);
             echo json_encode(['ok' => true, 'message' => 'Product saved']);
             exit;
         }
@@ -98,13 +99,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($action === 'update_order_status') {
             $orderId = filter_var($_POST['order_id'] ?? null, FILTER_VALIDATE_INT) ?: 0;
             $status = trim((string) ($_POST['status'] ?? ''));
-            $allowed = ['Pending Payment', 'Confirmed', 'Processing', 'Completed', 'Cancelled'];
-            if ($orderId < 1 || !in_array($status, $allowed, true)) {
+            try {
+                // Only valid transitions; stock returned on cancel; audit log; member email (rules.php).
+                change_order_status($pdo, $orderId, $status, (int) $_SESSION['user_id'], 'admin');
+            } catch (OrderRuleError $e) {
                 http_response_code(422);
-                echo json_encode(['error' => 'Invalid order or status']);
+                echo json_encode(['error' => $e->getMessage()]);
                 exit;
             }
-            $pdo->prepare('UPDATE orders SET status = ? WHERE order_id = ?')->execute([$status, $orderId]);
             echo json_encode(['ok' => true, 'message' => 'Order status updated']);
             exit;
         }

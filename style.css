@@ -529,3 +529,157 @@ fieldset {
   border-radius: 8px;
   margin: 0;
 }
+/* ===== Added: classes used by the PHP pages (checkout, orders, profile, admin) ===== */
+.panel-card,
+.auth-box {
+  background: #fff;
+  border: 1px solid #ece9e4;
+  border-radius: 12px;
+  padding: 20px;
+  margin: 0 0 16px;
+}
+.auth-box {
+  max-width: 640px;
+  margin: 12px auto;
+}
+.form-stack {
+  display: grid;
+  gap: 14px;
+}
+.form-stack label,
+.filters label {
+  display: grid;
+  gap: 6px;
+  font-weight: 600;
+}
+.two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.form-stack input,
+.form-stack select,
+.form-stack textarea,
+textarea {
+  width: 100%;
+  font: inherit;
+  padding: 8px 12px;
+  border: 1px solid #cbc6be;
+  border-radius: 10px;
+}
+.badge-cat {
+  display: inline-block;
+  background: #f3e7d4;
+  color: #5e1620;
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.muted-text {
+  color: #55535e;
+}
+.button.secondary-outline,
+button.secondary-outline {
+  background: #fff;
+  color: #7a1f2b;
+  border-color: #7a1f2b;
+}
+.button.secondary-outline:hover,
+button.secondary-outline:hover {
+  background: #f8eded;
+  color: #5e1620;
+}
+.field-msg {
+  color: #b0342c;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+[aria-invalid="true"] {
+  border-color: #b0342c;
+}
+
+/* Product details page */
+.product-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.product-detail .photo img {
+  width: 100%;
+  border-radius: 10px;
+}
+.card h3 a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Admin management tables */
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.table-wrap {
+  overflow-x: auto;
+  background: #fff;
+  border: 1px solid #ece9e4;
+  border-radius: 12px;
+  margin-bottom: 16px;
+}
+table.data {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+table.data th,
+table.data td {
+  text-align: left;
+  padding: 10px 12px;
+  border-bottom: 1px solid #ece9e4;
+  vertical-align: top;
+}
+table.data th {
+  background: #f6f1ea;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #55535e;
+}
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.row-actions form {
+  margin: 0;
+}
+.filters label {
+  min-width: 140px;
+}
+.filters button,
+.filters .button {
+  align-self: end;
+}
+
+@media (max-width: 700px) {
+  .two-col,
+  .product-detail {
+    grid-template-columns: 1fr;
+  }
+}
+@media print {
+  header, footer, #site-header, #site-footer, .actions, .hero, .stripe { display: none !important; }
+}
+.form-stack label.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.form-stack label.check input {
+  width: auto;
+  min-height: 0;
+}

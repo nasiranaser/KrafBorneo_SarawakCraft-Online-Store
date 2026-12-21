@@ -1,4 +1,3 @@
-```apache
 # KRAFBORNEO - Apache settings (InfinityFree and most PHP hosts)
 
 # 1. Always use HTTPS (rubric A5: secure site)
@@ -19,4 +18,3 @@ DirectoryIndex index.html index.php
     Require all denied
 </FilesMatch>
 RedirectMatch 404 ^/(?:.*/)?(db|docs|tests|\.git)(/|$)
-```
