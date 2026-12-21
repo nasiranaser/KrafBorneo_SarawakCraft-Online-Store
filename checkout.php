@@ -36,13 +36,20 @@ $token = csrf_token();
 // ---------- Receipt view ----------
 if (isset($_GET['receipt'])) {
     $orderId = (int) $_GET['receipt'];
+    // Members see only their own receipts; administrators may open any receipt.
     $stmt = $pdo->prepare(
         'SELECT o.*, p.payment_method, p.transaction_reference
          FROM orders o LEFT JOIN payments p ON p.order_id = o.order_id
-         WHERE o.order_id = ? AND o.user_id = ?'
+         WHERE o.order_id = ?' . (is_admin() ? '' : ' AND o.user_id = ?')
     );
-    $stmt->execute([$orderId, $userId]);
+    $stmt->execute(is_admin() ? [$orderId] : [$orderId, $userId]);
     $order = $stmt->fetch();
+    if ($order && (int) $order['user_id'] !== $userId) {
+        // Admin viewing a member's receipt: show the buyer's details, not the admin's.
+        $buyer = $pdo->prepare('SELECT * FROM users WHERE user_id = ?');
+        $buyer->execute([(int) $order['user_id']]);
+        $user = $buyer->fetch();
+    }
 
     if (!$order) {
         http_response_code(404);
@@ -79,7 +86,9 @@ if (isset($_GET['receipt'])) {
     echo '<p><strong>Buyer:</strong> ' . h($user['full_name']) . ' (' . h($user['phone']) . ', ' . h($user['email']) . ')</p>';
     echo '<p><strong>Delivery Address:</strong> ' . h($order['delivery_address']) . ', ' . h($order['postcode'])
         . ' ' . h($order['city']) . ', ' . h($order['state']) . '</p>';
-    echo '<div class="actions"><a class="button" href="index.html">Continue Shopping</a><a class="button secondary-outline" href="orders.php">All Orders</a></div>';
+    echo is_admin()
+        ? '<div class="actions"><a class="button" href="admin-manage.php?tab=orders">Back to orders</a></div>'
+        : '<div class="actions"><a class="button" href="index.html">Continue Shopping</a><a class="button secondary-outline" href="orders.php">All Orders</a></div>';
     echo '</div>';
     echo '<script>try { localStorage.removeItem("cart"); } catch (e) {}</script>';
     page_end();
