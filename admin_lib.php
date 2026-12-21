@@ -1,4 +1,3 @@
-```php
 <?php
 // admin_lib.php: shared checks for admin product/category changes.
 // Used by admin-manage.php (pages) and api/admin.php (JSON). Every rule is from Section 5.
@@ -122,4 +121,3 @@ function save_product(PDO $pdo, int $productId, array $in, ?string $image): int
         throw $e;
     }
 }
-```
