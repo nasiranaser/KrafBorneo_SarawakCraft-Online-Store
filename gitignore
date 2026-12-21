@@ -1,0 +1,8 @@
+# Real passwords live only on the server
+config.local.php
+# Runtime files
+*.log
+uploads/products/*
+!uploads/products/.gitkeep
+.DS_Store
+Thumbs.db
