@@ -1,4 +1,3 @@
-```php
 <?php
 // mailer.php: email notifications (receipt and order-status emails).
 // Every email is first saved in the email_log table, so the member can always see it
@@ -78,4 +77,3 @@ function smtp_send(array $cfg, string $from, string $to, string $subject, string
     $cmd('QUIT', [221]);
     fclose($fp);
 }
-```
