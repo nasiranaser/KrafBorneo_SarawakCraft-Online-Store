@@ -179,9 +179,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   <a class="skip-link" href="#main">Skip to main content</a>
 
   <header>
-    <a class="brand" href="https://nasiranaser.github.io/KrafBorneo_SarawakCraft-Online-Store/">KrafBorneo</a>
+    <a class="brand" href="index.html">KrafBorneo</a>
     <nav aria-label="Primary navigation">
-      <a href="https://nasiranaser.github.io/KrafBorneo_SarawakCraft-Online-Store/">Home</a>
+      <a href="index.html">Home</a>
       <a href="register.php" aria-current="page">Register</a>
       <a href="login.php">Log In</a>
     </nav>
@@ -207,7 +207,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         </div>
       <?php endif; ?>
 
-      <form class="auth-form" method="POST" action="register.php" novalidate>
+      <form class="auth-form" method="POST" action="register.php" novalidate data-validate>
         <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
 
         <label for="full_name">
@@ -339,6 +339,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       </div>
     </div>
   </main>
+  <script src="validate.js"></script>
 
   <footer>
     <div class="copy">&copy; <?= date('Y') ?> KrafBorneo</div>
