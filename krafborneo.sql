@@ -6,6 +6,7 @@
 -- Select your database in phpMyAdmin first, then import this file.
 -- (No USE line: the database name is different on every host.)
 SET NAMES utf8mb4;
+ALTER DATABASE CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 SET time_zone = '+08:00';
 
 -- Drop tables in child-to-parent order when rebuilding the database.
@@ -39,14 +40,14 @@ CREATE TABLE users (
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
         ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 2. CATEGORIES
 CREATE TABLE categories (
     category_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     category_name VARCHAR(100) NOT NULL UNIQUE,
     description TEXT NULL
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 3. PRODUCTS
 CREATE TABLE products (
@@ -71,7 +72,7 @@ CREATE TABLE products (
     INDEX idx_products_category (category_id),
     INDEX idx_products_price (price),
     INDEX idx_products_availability (availability)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 4. CARTS
 -- user_id is NULL for a guest cart; session_id identifies the guest session.
@@ -87,7 +88,7 @@ CREATE TABLE carts (
         ON UPDATE CASCADE ON DELETE SET NULL,
     INDEX idx_carts_user (user_id),
     INDEX idx_carts_session (session_id)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 5. CART ITEMS
 CREATE TABLE cart_items (
@@ -104,7 +105,7 @@ CREATE TABLE cart_items (
         FOREIGN KEY (product_id) REFERENCES products(product_id)
         ON UPDATE CASCADE ON DELETE RESTRICT,
     INDEX idx_cart_items_product (product_id)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 6. ORDERS
 CREATE TABLE orders (
@@ -129,7 +130,7 @@ CREATE TABLE orders (
     INDEX idx_orders_user_date (user_id, order_date),
     INDEX idx_orders_status (status),
     INDEX idx_orders_date (order_date)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 7. ORDER ITEMS
 -- unit_price preserves the product price at the time of purchase.
@@ -150,7 +151,7 @@ CREATE TABLE order_items (
         FOREIGN KEY (product_id) REFERENCES products(product_id)
         ON UPDATE CASCADE ON DELETE RESTRICT,
     INDEX idx_order_items_product (product_id)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 8. PAYMENTS: one order can have more than one payment attempt.
 CREATE TABLE payments (
@@ -168,7 +169,7 @@ CREATE TABLE payments (
         ON UPDATE CASCADE ON DELETE RESTRICT,
     INDEX idx_payments_order (order_id),
     INDEX idx_payments_status (payment_status)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 9. AUDIT LOGS: admin_id references users.user_id.
 -- Application code must verify that this user has role='admin'.
@@ -182,7 +183,7 @@ CREATE TABLE audit_logs (
         FOREIGN KEY (admin_id) REFERENCES users(user_id)
         ON UPDATE CASCADE ON DELETE RESTRICT,
     INDEX idx_audit_logs_admin_date (admin_id, created_at)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 10. INQUIRIES: messages sent from the footer form (moved here from db/krafborneo_update.sql).
 CREATE TABLE inquiries (
@@ -194,7 +195,7 @@ CREATE TABLE inquiries (
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_inquiries_user FOREIGN KEY (user_id) REFERENCES users(user_id)
         ON UPDATE CASCADE ON DELETE SET NULL
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 11. LOGIN ATTEMPTS: used by business rule BR4 (lock after 5 wrong passwords).
 CREATE TABLE login_attempts (
@@ -203,7 +204,7 @@ CREATE TABLE login_attempts (
     success BOOLEAN NOT NULL,
     attempted_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     INDEX idx_login_attempts_email (email, attempted_at)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 12. EMAIL LOG: every receipt / status email, with delivery status (evidence for F4).
 CREATE TABLE email_log (
@@ -221,7 +222,7 @@ CREATE TABLE email_log (
     CONSTRAINT fk_email_log_order FOREIGN KEY (order_id) REFERENCES orders(order_id)
         ON UPDATE CASCADE ON DELETE SET NULL,
     INDEX idx_email_log_user (user_id, created_at)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- SAMPLE DATA: 4 categories and 20 Sarawak craft products.
 INSERT INTO categories (category_name, description) VALUES
