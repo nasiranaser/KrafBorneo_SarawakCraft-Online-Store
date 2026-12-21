@@ -1,5 +1,8 @@
 // GitHub Pages can only run the browser demo. The PHP site keeps its own sessions.
 const DEMO = window.location.hostname.endsWith(".github.io");
+// The live PHP site (HTTPS). Used by the GitHub Pages demo for login/register links.
+// TODO after deployment: replace with your InfinityFree address.
+const LIVE_SITE = "https://krafborneo.infinityfreeapp.com";
 
 // ===== Helpers =====
 const $ = (id) => document.getElementById(id);
@@ -159,25 +162,42 @@ function productCard(p) {
     img = el("img");
   img.alt = p.name;
   img.onerror = () => photo.replaceChildren("Product photo");
-  img.src = "images/" + (p.image || p.name.toLowerCase().replaceAll(" ", "-") + ".jpg");
-  photo.append(img);
+  const file = p.image || p.name.toLowerCase().replaceAll(" ", "-") + ".jpg";
+  img.src = (String(file).startsWith("up_") ? "uploads/products/" : "images/") + file;
+  if (DEMO) {
+    photo.append(img);
+  } else {
+    // Clicking the photo or name opens the product details page.
+    const link = el("a");
+    link.href = "product.php?id=" + encodeURIComponent(p.id);
+    link.append(img);
+    photo.append(link);
+  }
   const button = el("button", p.stock > 0 ? "Add to cart" : "Out of stock", "primary");
   button.disabled = p.stock < 1;
   const buy = el("button", "Buy now");
   buy.disabled = p.stock < 1;
-  button.onclick = async () => {
-    if (!DEMO && !(await requireLogin("index.html"))) return;
+  // Public users may fill the cart; login is required only at checkout (brief, Section 2).
+  button.onclick = () => {
     if (!addToCart(p)) return;
     if ($("status")) $("status").textContent = p.name + " is in your cart.";
   };
-  buy.onclick = async () => {
-    if (!DEMO && !(await requireLogin("cart.html"))) return;
+  buy.onclick = () => {
     if (!addToCart(p)) return;
     location.href = "cart.html?pay=1";
   };
   const actions = el("div", "", "actions");
   actions.append(button, buy);
-  card.append(photo, el("h3", p.name), el("p", p.category), el("strong", money(p.price)), actions);
+  const title = el("h3");
+  if (DEMO) {
+    title.textContent = p.name;
+  } else {
+    const a = el("a", p.name);
+    a.href = "product.php?id=" + encodeURIComponent(p.id);
+    title.append(a);
+  }
+  const stockNote = el("p", p.stock > 0 ? (p.stock <= 5 ? "Only " + p.stock + " left" : "In stock") : "Out of stock", "muted-text");
+  card.append(photo, title, el("p", p.category), el("strong", money(p.price)), stockNote, actions);
   return card;
 }
 
@@ -219,7 +239,12 @@ function showCart() {
   updateCartTotal();
 }
 function updateCartTotal() {
-  $("total").textContent = money(cart.reduce((n, i) => n + i.price * i.qty, 0));
+  const sum = cart.reduce((n, i) => n + i.price * i.qty, 0);
+  $("total").textContent = money(sum) + (cart.length ? " + shipping" : "");
+  if ($("status") && cart.length) {
+    $("status").textContent = sum < 20 ? "Minimum order is RM20.00 before shipping."
+      : sum >= 300 ? "You qualify for free shipping." : "Add " + money(300 - sum) + " more for free shipping.";
+  }
   if ($("checkout")) $("checkout").disabled = cart.length === 0;
 }
 
@@ -310,6 +335,7 @@ async function loadStats() {
     from: $("from")?.value || "",
     to: $("to")?.value || "",
     category: $("category")?.value || "",
+    status: $("order-status")?.value || "",
   });
   try {
     const s = DEMO ? sampleStats() : await getJSON("api/stats.php?" + params);
@@ -365,7 +391,7 @@ const ICON = {
 
 // GitHub Pages uses a separate guest endpoint. No login cookies are shared.
 function setupGuestInquiry(form) {
-  const api = "https://krafborneo.onlinewebshop.net/api/guest-inquiry.php";
+  const api = LIVE_SITE + "/api/guest-inquiry.php";
   const status = $("inq-msg");
   const button = form.querySelector("button");
   const fields = ["name", "email", "message"].map(key => form.elements.namedItem(key));
@@ -458,12 +484,8 @@ function renderChrome() {
 <nav aria-label="Main"><a href="index.html"${here === "index.html" ? ' aria-current="page"' : ""}>Shop</a>
 <a href="cart.html"${here === "cart.html" ? ' aria-current="page"' : ""}>Cart (<span id="count">0</span>)</a>
 <span id="account">
-  <a href="https://krafborneo.onlinewebshop.net/login.php">
-    Login
-  </a>
-  <a href="https://krafborneo.onlinewebshop.net/register.php">
-    Register
-  </a>
+  <a href="${DEMO ? LIVE_SITE + "/" : ""}login.php">Login</a>
+  <a href="${DEMO ? LIVE_SITE + "/" : ""}register.php">Register</a>
 </span></nav></header>
 <div class="stripe"></div>
 <section class="hero"><p class="tag">Heritage woven by hand, from the heart of Borneo.</p>
@@ -475,7 +497,9 @@ function renderChrome() {
     const a = $("account");
     if (!a || !s.logged_in || !s.user) return;
     a.innerHTML =
-      (s.user.role === "admin" ? '<a href="admin.php">Dashboard</a>' : "") +
+      (s.user.role === "admin"
+        ? '<a href="admin.php">Dashboard</a><a href="admin-manage.php">Manage</a>'
+        : '<a href="orders.php">My Orders</a><a href="profile.php">Profile</a>') +
       `<span>Hi, ${esc(String(s.user.full_name || "").split(" ")[0])}</span><a href="logout.php">Logout</a>`;
   });
 
@@ -633,6 +657,15 @@ async function openPay() {
 // Refresh the badge and rows when the browser restores an older cart page.
 window.addEventListener("pageshow", (e) => {
   if (DEMO && e.persisted) location.reload();
+});
+
+// Product details page: the "Add to cart" button carries the product data.
+document.querySelectorAll("[data-add]").forEach((b) => {
+  b.addEventListener("click", () => {
+    let p;
+    try { p = JSON.parse(b.dataset.add); } catch { return; }
+    if (addToCart(p) && $("status")) $("status").textContent = p.name + " is in your cart.";
+  });
 });
 
 // ===== Start the current page =====
