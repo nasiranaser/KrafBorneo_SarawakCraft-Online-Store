@@ -1,6 +1,3 @@
-Create **`rules.php`** with this content:
-
-```php
 <?php
 // rules.php: business rules and order status changes, enforced on the SERVER.
 // Loaded by common.php. Change a number here and checkout, admin and tests all follow.
@@ -137,4 +134,3 @@ function change_order_status(PDO $pdo, int $orderId, string $to, int $actorId, s
             . "\n\nYou can follow your order under My Orders.\n\nKRAFBORNEO"
     );
 }
-```
