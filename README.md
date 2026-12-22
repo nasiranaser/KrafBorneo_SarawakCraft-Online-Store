@@ -8,8 +8,8 @@ Plain **PHP 8 + MySQL/MariaDB + HTML/CSS/JavaScript**, with no PHP or CSS framew
 |---|---|
 | Live site (HTTPS) | <https://krafborneo.infinityfreeapp.com/> |
 | Frontend demo (sample data only) | <https://nasiranaser.github.io/KrafBorneo_SarawakCraft-Online-Store/> |
-| Member test account | `member@krafborneo.com` / `Member@Kraf2026!` |
-| Administrator test account | `admin@krafborneo.com` / `Admin@Kraf2026!` |
+| Member test account | `mirza.102686@krafborneo.my` / `KrafBorneo#2026` |
+| Administrator test account | `nasira.105685@krafborneo.my` / `KrafBorneo#2026` |
 | Mock payment | FPX, card, e-wallet and DuitNow QR succeed when the form is valid. Test card: `4111 1111 1111 1111`, any future expiry, any 3-digit CVV. Choose **"Test: failed payment"** to see a declined payment roll back. |
 
 No real money is charged. Do not enter real card details.
