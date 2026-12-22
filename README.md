@@ -6,7 +6,7 @@ Plain **PHP 8 + MySQL + HTML/CSS/JavaScript**. Chart.js 4.4.7 is the only librar
 
 | | |
 |---|---|
-| Live site (HTTPS) | `https://<your-site>.infinityfreeapp.com` *(fill in after deployment)* |
+| Live site (HTTPS) | (https://krafborneo.infinityfreeapp.com/)|
 | Member test account | `member@krafborneo.com` / `Member@Kraf2026!` |
 | Administrator test account | `admin@krafborneo.com` / `Admin@Kraf2026!` |
 | Mock payment | Any method works. Choose **"Test: failed payment"** to see a declined payment roll back. |
